@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Run reel's full verification gate, the same script CI runs (ffmpeg present, module verify, gofmt, vet, staticcheck, build, race tests with coverage, govulncheck), and report pass/fail per step. Use before claiming work is done, before committing, and before opening a PR.
+description: Run reel's full verification gate, the same script CI runs (ffmpeg present, module verify, gofmt, vet, staticcheck, build without cgo, race tests with coverage, govulncheck), and report pass/fail per step. Use before claiming work is done, before committing, and before opening a PR.
 allowed-tools: Bash(bin/verify)
 ---
 
@@ -23,7 +23,7 @@ It stops at the first failing step. Tests that need `ffmpeg` fail when it is mis
 | gofmt | pass |
 | go vet | pass |
 | staticcheck | pass |
-| go build | pass |
+| go build without cgo | pass |
 | go test -race -cover | pass (coverage per package) |
 | govulncheck | pass |
 

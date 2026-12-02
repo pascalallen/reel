@@ -21,12 +21,20 @@ func TestChain(t *testing.T) {
 }
 
 func TestInvalid(t *testing.T) {
-	t.Run("the error lists every problem with its path", func(t *testing.T) {
+	t.Run("a problem with a position is listed by line and column", func(t *testing.T) {
 		err := &storyboard.Invalid{Problems: []storyboard.Problem{
-			{Path: "scenes[0]", Message: "has no heading"},
-			{Path: "scenes[1].steps[2].focus[0]", Message: `names "embedd": no such node`},
+			{Path: "scenes[1].steps[2].focus[0]", Message: `no node is called "embedd"`, Line: 14, Column: 9},
 		}}
 
-		assert.Equal(t, "scenes[0]: has no heading\nscenes[1].steps[2].focus[0]: names \"embedd\": no such node", err.Error())
+		assert.Equal(t, `14:9: no node is called "embedd"`, err.Error())
+	})
+
+	t.Run("a problem without a position is listed by its path, one per line", func(t *testing.T) {
+		err := &storyboard.Invalid{Problems: []storyboard.Problem{
+			{Path: "video", Message: "the video needs a title"},
+			{Path: "scenes[0].note", Message: "the note is too long"},
+		}}
+
+		assert.Equal(t, "video: the video needs a title\nscenes[0].note: the note is too long", err.Error())
 	})
 }
