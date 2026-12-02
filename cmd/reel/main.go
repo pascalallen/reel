@@ -16,6 +16,7 @@ type subcommand struct {
 
 var subcommands = []subcommand{
 	{name: "version", summary: "print the version", run: runVersion},
+	{name: "validate", summary: "check a storyboard and list every problem", run: runValidate},
 }
 
 func main() {
