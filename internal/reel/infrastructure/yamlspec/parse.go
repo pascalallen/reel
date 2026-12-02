@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -21,12 +20,6 @@ import (
 const (
 	maxProblems = 100
 	maxQuoted   = 40
-	maxSyntax   = 200
-)
-
-var (
-	syntaxLine   = regexp.MustCompile(`line (\d+)`)
-	syntaxPrefix = regexp.MustCompile(`^line \d+: `)
 )
 
 var (
@@ -77,13 +70,13 @@ func parse(data []byte) (storyboard.Storyboard, error) {
 		if errors.Is(err, io.EOF) {
 			return storyboard.Storyboard{}, emptyFile()
 		}
-		return storyboard.Storyboard{}, finish([]storyboard.Problem{syntaxProblem(err, data)})
+		return storyboard.Storyboard{}, finish([]storyboard.Problem{syntaxProblem(data, err)})
 	}
 	var next yaml.Node
 	if err := dec.Decode(&next); !errors.Is(err, io.EOF) {
 		at := place(&next)
 		if err != nil {
-			at = syntaxProblemPlace(err)
+			at = locateSyntax(data, err)
 		}
 		return storyboard.Storyboard{}, single(`a storyboard is one YAML document; remove everything after the first "---"`, at.line, at.column)
 	}
@@ -140,39 +133,6 @@ func finish(problems []storyboard.Problem) error {
 		})
 	}
 	return &storyboard.Invalid{Problems: problems}
-}
-
-func syntaxProblemPlace(err error) location {
-	if m := syntaxLine.FindStringSubmatch(err.Error()); m != nil {
-		if n, convErr := strconv.Atoi(m[1]); convErr == nil && n > 0 {
-			return location{n, 1}
-		}
-	}
-	return location{1, 1}
-}
-
-func syntaxProblem(err error, data []byte) storyboard.Problem {
-	at := syntaxProblemPlace(err)
-	msg := strings.TrimPrefix(err.Error(), "yaml: ")
-	msg = syntaxPrefix.ReplaceAllString(msg, "")
-	if utf8.RuneCountInString(msg) > maxSyntax {
-		msg = string([]rune(msg)[:maxSyntax]) + "…"
-	}
-	msg = "the YAML cannot be read: " + msg
-	if indentedWithTab(data, at.line) {
-		msg += "; indent with spaces, YAML does not allow tabs"
-	}
-	return storyboard.Problem{Message: msg, Line: at.line, Column: at.column}
-}
-
-func indentedWithTab(data []byte, line int) bool {
-	lines := bytes.SplitN(data, []byte("\n"), line+1)
-	if line > len(lines) {
-		return false
-	}
-	text := lines[line-1]
-	trimmed := bytes.TrimLeft(text, " ")
-	return len(trimmed) > 0 && trimmed[0] == '\t'
 }
 
 func (d *decoder) rejectAnchors(root *yaml.Node) {

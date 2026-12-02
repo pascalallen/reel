@@ -8,7 +8,12 @@ import (
 	"unicode/utf8"
 )
 
-const maxQuoted = 40
+const (
+	maxQuoted    = 40
+	maxFlowEdges = (MaxNodesPerLane-1)*MaxLanes + (MaxLanes-1)*MaxNodesPerLane*MaxNodesPerLane
+	maxChainIDs  = maxFlowEdges + 1
+	maxFocus     = MaxLanes*MaxNodesPerLane + maxFlowEdges
+)
 
 type nodeRef struct {
 	id   string
@@ -62,6 +67,9 @@ func (v *validator) storyboard(s Storyboard) {
 	}
 	if len(s.Scenes) < 1 || len(s.Scenes) > MaxScenes {
 		v.add("scenes", "a storyboard needs 1 to %d scenes; this one has %d", MaxScenes, len(s.Scenes))
+	}
+	if len(s.Scenes) > MaxScenes {
+		return
 	}
 	for i, scene := range s.Scenes {
 		v.scene(fmt.Sprintf("scenes[%d]", i), scene)
@@ -130,6 +138,9 @@ func (v *validator) points(base string, sc Scene) {
 	if len(sc.Items) < 1 || len(sc.Items) > MaxItems {
 		v.add(base+".items", "a points scene needs 1 to %d items; this one has %d", MaxItems, len(sc.Items))
 	}
+	if len(sc.Items) > MaxItems {
+		return
+	}
 	for i, item := range sc.Items {
 		path := fmt.Sprintf("%s.items[%d]", base, i)
 		if blank(item) {
@@ -163,14 +174,33 @@ func (v *validator) flow(base string, sc Scene) {
 	if len(sc.Lanes) < 1 || len(sc.Lanes) > MaxLanes {
 		v.add(base+".lanes", "a flow needs 1 to %d lanes; this one has %d", MaxLanes, len(sc.Lanes))
 	}
-	idx := v.lanes(base, sc)
-	declared := v.edges(base, sc, idx)
+	if len(sc.Lanes) > MaxLanes {
+		return
+	}
+	idx, fits := v.lanes(base, sc)
+	if !fits {
+		return
+	}
+	declared, fits := v.edges(base, sc, idx)
+	if !fits {
+		return
+	}
 	v.groups(base, sc, idx)
 	v.steps(base, sc, idx, declared)
 }
 
-func (v *validator) lanes(base string, sc Scene) *flowIndex {
+func (v *validator) lanes(base string, sc Scene) (*flowIndex, bool) {
 	idx := &flowIndex{byID: map[string]nodeRef{}}
+	for _, lane := range sc.Lanes {
+		if len(lane.Nodes) > MaxNodesPerLane {
+			for li := range sc.Lanes {
+				if len(sc.Lanes[li].Nodes) > MaxNodesPerLane {
+					v.add(fmt.Sprintf("%s.lanes[%d]", base, li), "lane %d needs 1 to %d nodes; it has %d", li+1, MaxNodesPerLane, len(sc.Lanes[li].Nodes))
+				}
+			}
+			return idx, false
+		}
+	}
 	for li, lane := range sc.Lanes {
 		lanePath := fmt.Sprintf("%s.lanes[%d]", base, li)
 		if len(lane.Nodes) < 1 || len(lane.Nodes) > MaxNodesPerLane {
@@ -204,7 +234,7 @@ func (v *validator) lanes(base string, sc Scene) *flowIndex {
 			}
 		}
 	}
-	return idx
+	return idx, true
 }
 
 func (v *validator) ids(path string, c Chain, idx *flowIndex) bool {
@@ -234,10 +264,18 @@ func (v *validator) unknown(path string, id string, idx *flowIndex) {
 	v.add(path, "no node is called %s", quote(id))
 }
 
-func (v *validator) edges(base string, sc Scene, idx *flowIndex) map[Edge]bool {
+func (v *validator) edges(base string, sc Scene, idx *flowIndex) (map[Edge]bool, bool) {
 	declared := map[Edge]bool{}
+	if len(sc.Edges) > maxFlowEdges {
+		v.add(base+".edges", "a flow of %d lanes of %d nodes has at most %d edges; this one has %d", MaxLanes, MaxNodesPerLane, maxFlowEdges, len(sc.Edges))
+		return declared, false
+	}
 	for ci, chain := range sc.Edges {
 		path := fmt.Sprintf("%s.edges[%d]", base, ci)
+		if len(chain) > maxChainIDs {
+			v.add(path, "an edge chain joins at most %d nodes; this one has %d", maxChainIDs, len(chain))
+			continue
+		}
 		if len(chain) < 2 {
 			v.add(path, "the edge %s needs at least two nodes joined by \">\", as in \"a>b\"", quote(strings.Join(chain, ">")))
 		}
@@ -255,6 +293,8 @@ func (v *validator) edges(base string, sc Scene, idx *flowIndex) map[Edge]bool {
 				continue
 			case declared[e]:
 				v.add(path, "the edge %s is declared twice", text)
+			case declared[Edge{From: e.To, To: e.From}]:
+				v.add(path, "the edge %s runs against %s; only one direction can be drawn between two nodes", text, quote(e.To+">"+e.From))
 			case from.lane == to.lane && abs(from.pos-to.pos) != 1:
 				v.add(path, "the edge %s skips a node; an edge joins neighbouring nodes in a lane", text)
 			case from.lane != to.lane && abs(from.lane-to.lane) != 1:
@@ -263,12 +303,15 @@ func (v *validator) edges(base string, sc Scene, idx *flowIndex) map[Edge]bool {
 			declared[e] = true
 		}
 	}
-	return declared
+	return declared, true
 }
 
 func (v *validator) groups(base string, sc Scene, idx *flowIndex) {
 	if len(sc.Groups) > MaxGroups {
 		v.add(base+".groups", "a flow allows at most %d groups; this one has %d", MaxGroups, len(sc.Groups))
+	}
+	if len(sc.Groups) > MaxGroups {
+		return
 	}
 	owner := map[string]string{}
 	for gi, g := range sc.Groups {
@@ -280,6 +323,10 @@ func (v *validator) groups(base string, sc Scene, idx *flowIndex) {
 		}
 		if len(g.Nodes) == 0 {
 			v.add(path, "the group %s needs at least one node", quote(g.Label))
+			continue
+		}
+		if len(g.Nodes) > MaxNodesPerLane {
+			v.add(path, "the group %s has %d nodes; a lane holds at most %d", quote(g.Label), len(g.Nodes), MaxNodesPerLane)
 			continue
 		}
 		clean := true
@@ -326,6 +373,9 @@ func (v *validator) steps(base string, sc Scene, idx *flowIndex, declared map[Ed
 	if len(sc.Steps) < 1 || len(sc.Steps) > MaxSteps {
 		v.add(base+".steps", "a flow needs 1 to %d steps; this one has %d", MaxSteps, len(sc.Steps))
 	}
+	if len(sc.Steps) > MaxSteps {
+		return
+	}
 	focused := map[string]bool{}
 	for si, st := range sc.Steps {
 		path := fmt.Sprintf("%s.steps[%d]", base, si)
@@ -337,8 +387,20 @@ func (v *validator) steps(base string, sc Scene, idx *flowIndex, declared map[Ed
 		if len(st.Focus) == 0 {
 			v.add(path+".focus", "step %d needs something to focus", si+1)
 		}
+		if len(st.Focus) > maxFocus {
+			v.add(path+".focus", "step %d focuses %d chains; the limit is %d", si+1, len(st.Focus), maxFocus)
+			continue
+		}
 		for fi, chain := range st.Focus {
 			focusPath := fmt.Sprintf("%s.focus[%d]", path, fi)
+			if len(chain) == 0 {
+				v.add(focusPath, "the focus chain is empty; name at least one node")
+				continue
+			}
+			if len(chain) > maxChainIDs {
+				v.add(focusPath, "a focus chain joins at most %d nodes; this one has %d", maxChainIDs, len(chain))
+				continue
+			}
 			for _, id := range chain {
 				focused[id] = true
 			}

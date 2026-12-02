@@ -7,6 +7,9 @@ const (
 
 func Suggest(word string, candidates []string) (string, bool) {
 	target := []rune(word)
+	if len(target) > maxSuggestWord {
+		return "", false
+	}
 	best := ""
 	bestDistance := maxSuggestDistance + 1
 	for _, candidate := range candidates {
@@ -27,23 +30,50 @@ func Suggest(word string, candidates []string) (string, bool) {
 }
 
 func distance(a []rune, b []rune) int {
-	previous := make([]int, len(b)+1)
-	current := make([]int, len(b)+1)
-	for j := range previous {
-		previous[j] = j
+	const far = maxSuggestDistance + 1
+	width := 2*maxSuggestDistance + 1
+	previous := make([]int, width)
+	current := make([]int, width)
+	for k := range previous {
+		previous[k] = far
+	}
+	for j := 0; j <= maxSuggestDistance && j <= len(b); j++ {
+		previous[j+maxSuggestDistance] = j
 	}
 	for i := 1; i <= len(a); i++ {
-		current[0] = i
-		for j := 1; j <= len(b); j++ {
-			cost := 1
-			if a[i-1] == b[j-1] {
-				cost = 0
+		for k := range current {
+			current[k] = far
+		}
+		for k := 0; k < width; k++ {
+			j := i + k - maxSuggestDistance
+			if j < 0 || j > len(b) {
+				continue
 			}
-			current[j] = min(previous[j]+1, current[j-1]+1, previous[j-1]+cost)
+			best := far
+			if j == 0 {
+				best = i
+			} else {
+				cost := 1
+				if a[i-1] == b[j-1] {
+					cost = 0
+				}
+				best = previous[k] + cost
+				if k+1 < width {
+					best = min(best, previous[k+1]+1)
+				}
+				if k > 0 {
+					best = min(best, current[k-1]+1)
+				}
+			}
+			current[k] = min(best, far)
 		}
 		previous, current = current, previous
 	}
-	return previous[len(b)]
+	k := len(b) - len(a) + maxSuggestDistance
+	if k < 0 || k >= width {
+		return far
+	}
+	return previous[k]
 }
 
 func abs(n int) int {

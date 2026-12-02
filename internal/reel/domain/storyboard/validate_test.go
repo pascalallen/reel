@@ -476,17 +476,21 @@ func TestValidate(t *testing.T) {
 			onlyProblem(t, sb, "scenes[1].edges[3]", `the edge "cart>checkout" is declared twice`)
 		})
 
-		t.Run("the same two nodes in the opposite direction are two edges", func(t *testing.T) {
+		t.Run("the same two nodes in the opposite direction are rejected", func(t *testing.T) {
 			sb := flowOf(func(s *storyboard.Scene) { s.Edges = append(s.Edges, storyboard.Chain{"checkout", "cart"}) })
 
-			assert.NoError(t, sb.Validate())
+			onlyProblem(t, sb, "scenes[1].edges[3]",
+				`the edge "checkout>cart" runs against "cart>checkout"; only one direction can be drawn between two nodes`)
 		})
 
-		t.Run("an edge between neighbours may run against the lane", func(t *testing.T) {
-			sb := flowOf(func(s *storyboard.Scene) {
-				s.Edges = append(s.Edges, storyboard.Chain{"payment", "checkout"})
-				s.Steps[0].Focus = append(s.Steps[0].Focus, storyboard.Chain{"payment", "checkout"})
-			})
+		t.Run("a chain may be written against the order of its lane", func(t *testing.T) {
+			sb := storyboard.Storyboard{Video: "v", Theme: storyboard.Ink, Scenes: []storyboard.Scene{{
+				Kind:    storyboard.Flow,
+				Heading: "f",
+				Lanes:   []storyboard.Lane{{Nodes: []storyboard.Node{node("a", "A"), node("b", "B"), node("c", "C")}}},
+				Edges:   []storyboard.Chain{{"c", "b", "a"}},
+				Steps:   []storyboard.Step{{Focus: []storyboard.Chain{{"c", "b", "a"}}, Say: "s"}},
+			}}}
 
 			assert.NoError(t, sb.Validate())
 		})
@@ -516,10 +520,10 @@ func TestValidate(t *testing.T) {
 		})
 
 		t.Run("many problems on one chain keep the order of the pairs", func(t *testing.T) {
-			ids := []string{"a", "c"}
+			cycle := []string{"a", "c", "b"}
 			chain := storyboard.Chain{}
 			for i := 0; i < 20; i++ {
-				chain = append(chain, ids[i%2])
+				chain = append(chain, cycle[i%3])
 			}
 			sb := storyboard.Storyboard{Video: "v", Theme: storyboard.Ink, Scenes: []storyboard.Scene{{
 				Kind:    storyboard.Flow,
@@ -531,23 +535,17 @@ func TestValidate(t *testing.T) {
 
 			got := problems(t, sb)
 
-			require.Len(t, got, 19)
-			for i, p := range got {
-				from, to := "a", "c"
-				if i%2 == 1 {
-					from, to = "c", "a"
-				}
-				want := `the edge "` + from + `>` + to + `" is declared twice`
-				if i < 2 {
-					want = `the edge "` + from + `>` + to + `" skips a node; an edge joins neighbouring nodes in a lane`
-				}
-				assert.Equal(t, want, p.Message, "problem %d", i)
+			require.Len(t, got, 17)
+			assert.Equal(t, `the edge "a>c" skips a node; an edge joins neighbouring nodes in a lane`, got[0].Message)
+			pairs := []string{"a>c", "c>b", "b>a"}
+			for i, p := range got[1:] {
+				assert.Equal(t, `the edge "`+pairs[(i+3)%3]+`" is declared twice`, p.Message, "problem %d", i+1)
 			}
 		})
 
 		t.Run("each bad pair of a long chain is reported once", func(t *testing.T) {
 			sb := flowOf(func(s *storyboard.Scene) {
-				s.Edges = append(s.Edges, storyboard.Chain{"cart", "payment", "checkout"})
+				s.Edges = append(s.Edges, storyboard.Chain{"cart", "payment", "stock"})
 			})
 
 			got := problems(t, sb)

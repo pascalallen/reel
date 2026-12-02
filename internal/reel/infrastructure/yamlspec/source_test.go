@@ -2,9 +2,11 @@ package yamlspec_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -157,6 +159,54 @@ func TestSourceLoad(t *testing.T) {
 		require.Error(t, err)
 		var invalid *storyboard.Invalid
 		assert.NotErrorAs(t, err, &invalid)
+	})
+
+	t.Run("a path that is not a regular file fails fast and never blocks or reads without bound", func(t *testing.T) {
+		dir := t.TempDir()
+		fifo := filepath.Join(dir, "pipe.yaml")
+		require.NoError(t, syscall.Mkfifo(fifo, 0o600))
+		link := func(name string, target string) string {
+			path := filepath.Join(dir, name)
+			require.NoError(t, os.Symlink(target, path))
+			return path
+		}
+		cases := map[string]string{
+			"a fifo with no writer":    fifo,
+			"a directory":              dir,
+			"a character device":       "/dev/zero",
+			"a symlink to a fifo":      link("to-fifo.yaml", fifo),
+			"a symlink to a directory": link("to-dir.yaml", dir),
+			"a symlink to a device":    link("to-zero.yaml", "/dev/zero"),
+			"a dangling symlink":       link("dangling.yaml", filepath.Join(dir, "absent")),
+			"a symlink loop":           link("loop.yaml", filepath.Join(dir, "loop.yaml")),
+		}
+		for name, path := range cases {
+			done := make(chan error, 1)
+			go func() {
+				_, err := yamlspec.Source{}.Load(context.Background(), path)
+				done <- err
+			}()
+
+			select {
+			case err := <-done:
+				require.Error(t, err, name)
+				var invalid *storyboard.Invalid
+				assert.NotErrorAs(t, err, &invalid, name)
+			case <-time.After(5 * time.Second):
+				t.Fatalf("%s: Load did not return", name)
+			}
+		}
+	})
+
+	t.Run("a symlink to a regular file is read", func(t *testing.T) {
+		target := write(t, exampleYAML)
+		link := filepath.Join(t.TempDir(), "link.yaml")
+		require.NoError(t, os.Symlink(target, link))
+
+		sb, err := yamlspec.Source{}.Load(context.Background(), link)
+
+		require.NoError(t, err)
+		assert.Len(t, sb.Scenes, 4)
 	})
 
 	t.Run("a cancelled context stops the load", func(t *testing.T) {
@@ -328,27 +378,23 @@ func TestSourcePositions(t *testing.T) {
 	})
 
 	t.Run("problems at one position keep the order the rules found them", func(t *testing.T) {
+		cycle := []string{"a", "c", "b"}
 		chain := "a"
 		for i := 1; i < 20; i++ {
-			chain += ">" + []string{"c", "a"}[(i-1)%2]
+			chain += ">" + cycle[i%3]
 		}
 		doc := "video: v\nscenes:\n  - flow: f\n    lanes: [[a: A, b: B, c: C]]\n    edges: [" + chain + "]\n    steps:\n      - {focus: [a, b, c], say: s}\n"
 
 		_, problems := load(t, doc)
 
-		require.Len(t, problems, 19)
+		require.Len(t, problems, 17)
+		assert.Equal(t, `the edge "a>c" skips a node; an edge joins neighbouring nodes in a lane`, problems[0].Message)
+		pairs := []string{"a>c", "c>b", "b>a"}
 		for i, p := range problems {
-			assert.Equal(t, problems[0].Line, p.Line)
-			assert.Equal(t, problems[0].Column, p.Column)
-			from, to := "a", "c"
-			if i%2 == 1 {
-				from, to = "c", "a"
+			assert.Equal(t, [2]int{problems[0].Line, problems[0].Column}, [2]int{p.Line, p.Column})
+			if i > 0 {
+				assert.Equal(t, `the edge "`+pairs[(i-1)%3]+`" is declared twice`, p.Message, "problem %d", i)
 			}
-			want := `the edge "` + from + `>` + to + `" is declared twice`
-			if i < 2 {
-				want = `the edge "` + from + `>` + to + `" skips a node; an edge joins neighbouring nodes in a lane`
-			}
-			assert.Equal(t, want, p.Message, "problem %d", i)
 		}
 	})
 
@@ -605,7 +651,7 @@ func TestSourceInput(t *testing.T) {
 		p := only(t, problems)
 		assert.Equal(t, 3, p.Line)
 		assert.Contains(t, p.Message, "the YAML cannot be read")
-		assert.Contains(t, p.Message, "tab")
+		assert.Contains(t, p.Message, "indent with spaces")
 	})
 
 	t.Run("malformed yaml is reported with the line of the error", func(t *testing.T) {
@@ -616,14 +662,6 @@ func TestSourceInput(t *testing.T) {
 		p := only(t, problems)
 		assert.Equal(t, 3, p.Line)
 		assert.Contains(t, p.Message, "the YAML cannot be read")
-	})
-
-	t.Run("an unclosed list is reported even when the parser gives no line", func(t *testing.T) {
-		_, problems := load(t, "video: v\nscenes: [a, b\nmore: x\n")
-
-		p := only(t, problems)
-		assert.Contains(t, p.Message, "the YAML cannot be read")
-		assert.GreaterOrEqual(t, p.Line, 1)
 	})
 
 	t.Run("an anchor and an alias are each reported", func(t *testing.T) {
@@ -653,6 +691,81 @@ func TestSourceInput(t *testing.T) {
 
 		p := only(t, problems)
 		assert.Equal(t, "the storyboard should be a mapping with video, theme and scenes, but it is a list", p.Message)
+	})
+
+	t.Run("a syntax error is reported at the line and column of the mistake, far from the top", func(t *testing.T) {
+		flowSpan := "  - flow: Spanning\n    lanes:\n      - [a: A,\n         b: B]\n    edges: [a>b]\n    steps:\n      - focus: a>b\n        say: Fine.\n      - focus: a\n        say: Also fine.\n"
+		cases := []struct {
+			name    string
+			mistake string
+			line    int
+			column  int
+			message string
+		}{
+			{"a line indented one space short", "  - flow: Bad\n    lanes: [[a: A]]\n    steps:\n      - focus: a\n       say: Short.\n", 5, 8, "did not find expected '-' indicator"},
+			{"a tab in the indentation", "  - flow: Bad\n    lanes: [[a: A]]\n    steps:\n\t- focus: a\n", 4, 1, "indent with spaces"},
+			{"a tab after spaces", "  - flow: Bad\n    lanes: [[a: A]]\n    steps:\n  \t- focus: a\n", 4, 3, "indent with spaces"},
+			{"an unclosed square bracket", "  - flow: Bad\n    lanes:\n      - [a: A, b: B # note ]\n    edges: [a>b]\n", 3, 9, "did not find expected ',' or ']'"},
+			{"an unclosed square bracket at the end of the line", "  - flow: Bad\n    edges: [a>b\n    steps: []\n", 2, 12, "did not find expected ',' or ']'"},
+			{"an unclosed curly bracket", "  - flow: Bad\n    groups:\n      - {label: G, nodes: [a]\n    steps: []\n", 3, 9, "did not find expected ',' or '}'"},
+			{"an unclosed double quote", "  - flow: Bad\n    steps:\n      - say: \"never closed\n        focus: a\n", 3, 14, "found unexpected end of stream"},
+			{"an unclosed single quote after a dash", "  - points: Bad\n    items:\n      - 'never closed\n", 3, 9, "found unexpected end of stream"},
+			{"a quote right after an opening bracket", "  - flow: Bad\n    edges: [\"a>b\n", 2, 13, "found unexpected end of stream"},
+			{"a second colon in a plain value", "  - flow: Bad\n    steps:\n      - say: The order: placed\n", 3, 23, "mapping values are not allowed in this context"},
+			{"a colon after a key that already has a value", "  - flow: Bad: worse\n", 1, 14, "mapping values are not allowed in this context"},
+			{"a list item followed by a key", "  - flow: Bad\n    lanes: [[a: A]]\n  - note\n    edges: []\n", 4, 10, "mapping values are not allowed in this context"},
+		}
+		head := strings.TrimSuffix(exampleYAML, "\n") + "\n" + flowSpan
+		headLines := strings.Count(head, "\n")
+		for _, tc := range cases {
+			_, problems := load(t, head+tc.mistake)
+
+			p := only(t, problems)
+			assert.Equal(t, [2]int{headLines + tc.line, tc.column}, [2]int{p.Line, p.Column}, "%s: %s", tc.name, p.Message)
+			assert.Contains(t, p.Message, tc.message, tc.name)
+		}
+	})
+
+	t.Run("a syntax error after a valid multi-line flow is not blamed on the flow", func(t *testing.T) {
+		doc := "video: v\nscenes:\n  - flow: A\n    edges: [a>b,\n      b>c]\n  - flow: B\n    edges: [a>b\n    steps: []\n"
+
+		_, problems := load(t, doc)
+
+		p := only(t, problems)
+		assert.Equal(t, [2]int{7, 12}, [2]int{p.Line, p.Column})
+	})
+
+	t.Run("a syntax error in a document of a thousand lines is found without trying every line", func(t *testing.T) {
+		doc := "video: v\nscenes:\n" + strings.Repeat("  - outro: x\n", 1500) + "  - flow: B\n    edges: [a>b\n    steps: []\n"
+
+		start := time.Now()
+		_, problems := load(t, doc)
+
+		p := only(t, problems)
+		assert.Equal(t, [2]int{1504, 12}, [2]int{p.Line, p.Column})
+		assert.Less(t, time.Since(start), slowdown*time.Second)
+	})
+
+	t.Run("a syntax error inside a very large document is found within the time budget", func(t *testing.T) {
+		doc := "video: v\nscenes:\n" + strings.Repeat("  - outro: x\n", 40000) + "  - flow: B\n    edges: [a>b\n"
+		require.Less(t, len(doc), 1<<20)
+
+		start := time.Now()
+		_, problems := load(t, doc)
+
+		p := only(t, problems)
+		assert.Equal(t, 40004, p.Line)
+		assert.Less(t, time.Since(start), 2*slowdown*time.Second)
+	})
+
+	t.Run("a second document with a syntax error is reported at its own line", func(t *testing.T) {
+		doc := exampleYAML + "---\nvideo: [a\nscenes: []\nmore: x\nmore2: y\n"
+
+		_, problems := load(t, doc)
+
+		p := only(t, problems)
+		assert.Equal(t, `a storyboard is one YAML document; remove everything after the first "---"`, p.Message)
+		assert.Equal(t, [2]int{strings.Count(exampleYAML, "\n") + 2, 8}, [2]int{p.Line, p.Column})
 	})
 
 	t.Run("a very deeply nested document is an error, not a stack overflow", func(t *testing.T) {
@@ -689,15 +802,41 @@ func TestSourceInput(t *testing.T) {
 	})
 
 	t.Run("more than a hundred problems are cut off with a count", func(t *testing.T) {
-		doc := "video: v\nscenes:\n" + strings.Repeat("  - outro:\n", 150)
+		scene := "  - flow: f\n    lanes:\n      - [a: , b: , c: , d: , e: , f: ]\n      - [g: , h: , i: , j: , k: , l: ]\n      - [m: , n: , o: , p: , q: , r: ]\n"
+		doc := "video: v\nscenes:\n" + strings.Repeat(scene, 12)
 
 		_, problems := load(t, doc)
 
 		require.Len(t, problems, 101)
-		assert.Equal(t, "a storyboard needs 1 to 12 scenes; this one has 150", problems[0].Message)
 		last := problems[len(problems)-1]
-		assert.Equal(t, "51 more problems are not shown", last.Message)
+		assert.Equal(t, "128 more problems are not shown", last.Message)
 		assert.Equal(t, problems[len(problems)-2].Line, last.Line)
+	})
+
+	t.Run("a lane of twenty thousand nodes with as many unknown edges is refused quickly", func(t *testing.T) {
+		var b strings.Builder
+		b.WriteString("video: v\nscenes:\n  - flow: f\n    lanes:\n      - [")
+		for i := 0; i < 20000; i++ {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			fmt.Fprintf(&b, "n%d: N", i)
+		}
+		b.WriteString("]\n    edges: [")
+		for i := 0; i < 20000; i++ {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			fmt.Fprintf(&b, "x%d>y%d", i, i)
+		}
+		b.WriteString("]\n")
+		require.Less(t, b.Len(), 1<<20)
+
+		start := time.Now()
+		_, problems := load(t, b.String())
+
+		assert.Equal(t, "lane 1 needs 1 to 6 nodes; it has 20000", problems[0].Message)
+		assert.Less(t, time.Since(start), slowdown*time.Second)
 	})
 
 	t.Run("invalid utf-8 is reported, not a crash", func(t *testing.T) {

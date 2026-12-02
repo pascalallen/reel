@@ -17,11 +17,21 @@ func (Source) Load(ctx context.Context, path string) (storyboard.Storyboard, err
 	if err := ctx.Err(); err != nil {
 		return storyboard.Storyboard{}, err
 	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return storyboard.Storyboard{}, fmt.Errorf("open storyboard: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return storyboard.Storyboard{}, fmt.Errorf("open storyboard %s: not a regular file", path)
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return storyboard.Storyboard{}, fmt.Errorf("open storyboard: %w", err)
 	}
 	defer f.Close()
+	if opened, statErr := f.Stat(); statErr != nil || !opened.Mode().IsRegular() {
+		return storyboard.Storyboard{}, fmt.Errorf("open storyboard %s: not a regular file", path)
+	}
 	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
 	if err != nil {
 		return storyboard.Storyboard{}, fmt.Errorf("read storyboard %s: %w", path, err)
