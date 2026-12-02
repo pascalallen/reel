@@ -1,0 +1,2852 @@
+[
+ {
+  "Cue": 0,
+  "Moment": "start",
+  "At": 0,
+  "Picture": {
+   "Background": {
+    "R": 247,
+    "G": 244,
+    "B": 237,
+    "A": 255
+   },
+   "Items": null
+  }
+ },
+ {
+  "Cue": 0,
+  "Moment": "middle",
+  "At": 1578500000,
+  "Picture": {
+   "Background": {
+    "R": 247,
+    "G": 244,
+    "B": 237,
+    "A": 255
+   },
+   "Items": [
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 96,
+       "Y": 96
+      },
+      "Width": 1728,
+      "Lines": [
+       "Placing an order"
+      ],
+      "Font": 2,
+      "Size": 44,
+      "LineHeight": 54,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 0
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 320,
+        "Y": 483
+       },
+       {
+        "X": 408,
+        "Y": 483
+       }
+      ],
+      "Width": 3,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 120,
+       "Y": 449
+      },
+      "Max": {
+       "X": 320,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 144,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Order API"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 416,
+       "Y": 449
+      },
+      "Max": {
+       "X": 616,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 440,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Validator"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 360,
+       "Y": 940
+      },
+      "Width": 1200,
+      "Lines": [
+       "An order comes in and is checked."
+      ],
+      "Font": 0,
+      "Size": 34,
+      "LineHeight": 44,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    }
+   ]
+  }
+ },
+ {
+  "Cue": 0,
+  "Moment": "end",
+  "At": 3157000000,
+  "Picture": {
+   "Background": {
+    "R": 247,
+    "G": 244,
+    "B": 237,
+    "A": 255
+   },
+   "Items": [
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 96,
+       "Y": 96
+      },
+      "Width": 1728,
+      "Lines": [
+       "Placing an order"
+      ],
+      "Font": 2,
+      "Size": 44,
+      "LineHeight": 54,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 0
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 320,
+        "Y": 483
+       },
+       {
+        "X": 408,
+        "Y": 483
+       }
+      ],
+      "Width": 3,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 120,
+       "Y": 449
+      },
+      "Max": {
+       "X": 320,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 144,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Order API"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 416,
+       "Y": 449
+      },
+      "Max": {
+       "X": 616,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 440,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Validator"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 360,
+       "Y": 940
+      },
+      "Width": 1200,
+      "Lines": [
+       "An order comes in and is checked."
+      ],
+      "Font": 0,
+      "Size": 34,
+      "LineHeight": 44,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    }
+   ]
+  }
+ },
+ {
+  "Cue": 1,
+  "Moment": "start",
+  "At": 3157000000,
+  "Picture": {
+   "Background": {
+    "R": 247,
+    "G": 244,
+    "B": 237,
+    "A": 255
+   },
+   "Items": [
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 96,
+       "Y": 96
+      },
+      "Width": 1728,
+      "Lines": [
+       "Placing an order"
+      ],
+      "Font": 2,
+      "Size": 44,
+      "LineHeight": 54,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 0
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 320,
+        "Y": 483
+       },
+       {
+        "X": 408,
+        "Y": 483
+       }
+      ],
+      "Width": 3,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 120,
+       "Y": 449
+      },
+      "Max": {
+       "X": 320,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 144,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Order API"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 416,
+       "Y": 449
+      },
+      "Max": {
+       "X": 616,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 440,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Validator"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 360,
+       "Y": 940
+      },
+      "Width": 1200,
+      "Lines": [
+       "An order comes in and is checked."
+      ],
+      "Font": 0,
+      "Size": 34,
+      "LineHeight": 44,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    }
+   ]
+  }
+ },
+ {
+  "Cue": 1,
+  "Moment": "middle",
+  "At": 4985500000,
+  "Picture": {
+   "Background": {
+    "R": 247,
+    "G": 244,
+    "B": 237,
+    "A": 255
+   },
+   "Items": [
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 96,
+       "Y": 96
+      },
+      "Width": 1728,
+      "Lines": [
+       "Placing an order"
+      ],
+      "Font": 2,
+      "Size": 44,
+      "LineHeight": 54,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 0
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 320,
+        "Y": 483
+       },
+       {
+        "X": 408,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 616,
+        "Y": 483
+       },
+       {
+        "X": 704,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 912,
+        "Y": 483
+       },
+       {
+        "X": 1000,
+        "Y": 483
+       }
+      ],
+      "Width": 3,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 516,
+        "Y": 517
+       },
+       {
+        "X": 516,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 525
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 120,
+       "Y": 449
+      },
+      "Max": {
+       "X": 320,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 144,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Order API"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 416,
+       "Y": 449
+      },
+      "Max": {
+       "X": 616,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 440,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Validator"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 712,
+       "Y": 449
+      },
+      "Max": {
+       "X": 912,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 736,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Pricing"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 1008,
+       "Y": 449
+      },
+      "Max": {
+       "X": 1208,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 1032,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Inventory"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 360,
+       "Y": 940
+      },
+      "Width": 1200,
+      "Lines": [
+       "It is priced, and the stock is reserved."
+      ],
+      "Font": 0,
+      "Size": 34,
+      "LineHeight": 44,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    }
+   ]
+  }
+ },
+ {
+  "Cue": 1,
+  "Moment": "end",
+  "At": 6814000000,
+  "Picture": {
+   "Background": {
+    "R": 247,
+    "G": 244,
+    "B": 237,
+    "A": 255
+   },
+   "Items": [
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 96,
+       "Y": 96
+      },
+      "Width": 1728,
+      "Lines": [
+       "Placing an order"
+      ],
+      "Font": 2,
+      "Size": 44,
+      "LineHeight": 54,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 0
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 320,
+        "Y": 483
+       },
+       {
+        "X": 408,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 616,
+        "Y": 483
+       },
+       {
+        "X": 704,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 912,
+        "Y": 483
+       },
+       {
+        "X": 1000,
+        "Y": 483
+       }
+      ],
+      "Width": 3,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 516,
+        "Y": 517
+       },
+       {
+        "X": 516,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 525
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 120,
+       "Y": 449
+      },
+      "Max": {
+       "X": 320,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 144,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Order API"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 416,
+       "Y": 449
+      },
+      "Max": {
+       "X": 616,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 440,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Validator"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 712,
+       "Y": 449
+      },
+      "Max": {
+       "X": 912,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 736,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Pricing"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 1008,
+       "Y": 449
+      },
+      "Max": {
+       "X": 1208,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 1032,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Inventory"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 360,
+       "Y": 940
+      },
+      "Width": 1200,
+      "Lines": [
+       "It is priced, and the stock is reserved."
+      ],
+      "Font": 0,
+      "Size": 34,
+      "LineHeight": 44,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    }
+   ]
+  }
+ },
+ {
+  "Cue": 2,
+  "Moment": "start",
+  "At": 6814000000,
+  "Picture": {
+   "Background": {
+    "R": 247,
+    "G": 244,
+    "B": 237,
+    "A": 255
+   },
+   "Items": [
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 96,
+       "Y": 96
+      },
+      "Width": 1728,
+      "Lines": [
+       "Placing an order"
+      ],
+      "Font": 2,
+      "Size": 44,
+      "LineHeight": 54,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 0
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 320,
+        "Y": 483
+       },
+       {
+        "X": 408,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 616,
+        "Y": 483
+       },
+       {
+        "X": 704,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 912,
+        "Y": 483
+       },
+       {
+        "X": 1000,
+        "Y": 483
+       }
+      ],
+      "Width": 3,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 516,
+        "Y": 517
+       },
+       {
+        "X": 516,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 525
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 120,
+       "Y": 449
+      },
+      "Max": {
+       "X": 320,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 144,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Order API"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 416,
+       "Y": 449
+      },
+      "Max": {
+       "X": 616,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 440,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Validator"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 712,
+       "Y": 449
+      },
+      "Max": {
+       "X": 912,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 736,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Pricing"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 1008,
+       "Y": 449
+      },
+      "Max": {
+       "X": 1208,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 1032,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Inventory"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 360,
+       "Y": 940
+      },
+      "Width": 1200,
+      "Lines": [
+       "It is priced, and the stock is reserved."
+      ],
+      "Font": 0,
+      "Size": 34,
+      "LineHeight": 44,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    }
+   ]
+  }
+ },
+ {
+  "Cue": 2,
+  "Moment": "middle",
+  "At": 8571000000,
+  "Picture": {
+   "Background": {
+    "R": 247,
+    "G": 244,
+    "B": 237,
+    "A": 255
+   },
+   "Items": [
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 96,
+       "Y": 96
+      },
+      "Width": 1728,
+      "Lines": [
+       "Placing an order"
+      ],
+      "Font": 2,
+      "Size": 44,
+      "LineHeight": 54,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 0
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 320,
+        "Y": 483
+       },
+       {
+        "X": 408,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 616,
+        "Y": 483
+       },
+       {
+        "X": 704,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 912,
+        "Y": 483
+       },
+       {
+        "X": 1000,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 1208,
+        "Y": 483
+       },
+       {
+        "X": 1296,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 1504,
+        "Y": 483
+       },
+       {
+        "X": 1592,
+        "Y": 483
+       }
+      ],
+      "Width": 3,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 516,
+        "Y": 517
+       },
+       {
+        "X": 516,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 525
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 120,
+       "Y": 449
+      },
+      "Max": {
+       "X": 320,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 144,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Order API"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 416,
+       "Y": 449
+      },
+      "Max": {
+       "X": 616,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 440,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Validator"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 712,
+       "Y": 449
+      },
+      "Max": {
+       "X": 912,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 736,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Pricing"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 1008,
+       "Y": 449
+      },
+      "Max": {
+       "X": 1208,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 1032,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Inventory"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 1304,
+       "Y": 449
+      },
+      "Max": {
+       "X": 1504,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 1328,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Payments"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 1600,
+       "Y": 449
+      },
+      "Max": {
+       "X": 1800,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 1624,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Shipping"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 360,
+       "Y": 940
+      },
+      "Width": 1200,
+      "Lines": [
+       "Payment is taken and the parcel ships."
+      ],
+      "Font": 0,
+      "Size": 34,
+      "LineHeight": 44,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    }
+   ]
+  }
+ },
+ {
+  "Cue": 2,
+  "Moment": "end",
+  "At": 10328000000,
+  "Picture": {
+   "Background": {
+    "R": 247,
+    "G": 244,
+    "B": 237,
+    "A": 255
+   },
+   "Items": [
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 96,
+       "Y": 96
+      },
+      "Width": 1728,
+      "Lines": [
+       "Placing an order"
+      ],
+      "Font": 2,
+      "Size": 44,
+      "LineHeight": 54,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 0
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 320,
+        "Y": 483
+       },
+       {
+        "X": 408,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 616,
+        "Y": 483
+       },
+       {
+        "X": 704,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 912,
+        "Y": 483
+       },
+       {
+        "X": 1000,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 1208,
+        "Y": 483
+       },
+       {
+        "X": 1296,
+        "Y": 483
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 1504,
+        "Y": 483
+       },
+       {
+        "X": 1592,
+        "Y": 483
+       }
+      ],
+      "Width": 3,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": null,
+     "Text": null,
+     "Arrow": {
+      "Points": [
+       {
+        "X": 516,
+        "Y": 517
+       },
+       {
+        "X": 516,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 557
+       },
+       {
+        "X": 1108,
+        "Y": 525
+       }
+      ],
+      "Width": 2,
+      "CornerRadius": 12,
+      "Colour": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "Head": true,
+      "Progress": 1
+     }
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 120,
+       "Y": 449
+      },
+      "Max": {
+       "X": 320,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 144,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Order API"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 416,
+       "Y": 449
+      },
+      "Max": {
+       "X": 616,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 440,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Validator"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 712,
+       "Y": 449
+      },
+      "Max": {
+       "X": 912,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 736,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Pricing"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 1008,
+       "Y": 449
+      },
+      "Max": {
+       "X": 1208,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 133
+      },
+      "Stroke": {
+       "R": 118,
+       "G": 111,
+       "B": 101,
+       "A": 133
+      },
+      "StrokeWidth": 2,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 1032,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Inventory"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 133
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 1304,
+       "Y": 449
+      },
+      "Max": {
+       "X": 1504,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 1328,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Payments"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": {
+      "Min": {
+       "X": 1600,
+       "Y": 449
+      },
+      "Max": {
+       "X": 1800,
+       "Y": 517
+      },
+      "Radius": 12,
+      "Fill": {
+       "R": 255,
+       "G": 255,
+       "B": 255,
+       "A": 255
+      },
+      "Stroke": {
+       "R": 30,
+       "G": 76,
+       "B": 196,
+       "A": 255
+      },
+      "StrokeWidth": 3,
+      "Dash": null
+     },
+     "Text": null,
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 1624,
+       "Y": 465
+      },
+      "Width": 152,
+      "Lines": [
+       "Shipping"
+      ],
+      "Font": 1,
+      "Size": 28,
+      "LineHeight": 36,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    },
+    {
+     "Rect": null,
+     "Text": {
+      "TopLeft": {
+       "X": 360,
+       "Y": 940
+      },
+      "Width": 1200,
+      "Lines": [
+       "Payment is taken and the parcel ships."
+      ],
+      "Font": 0,
+      "Size": 34,
+      "LineHeight": 44,
+      "Colour": {
+       "R": 27,
+       "G": 32,
+       "B": 45,
+       "A": 255
+      },
+      "Align": 1
+     },
+     "Arrow": null
+    }
+   ]
+  }
+ }
+]

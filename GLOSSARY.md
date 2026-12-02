@@ -30,6 +30,7 @@ The language of `reel`. Use these terms in code, issues, PRs and messages.
 - **Still**: one Frame saved as a PNG. _Avoid_: screenshot, thumbnail.
 - **Render**: to turn a Storyboard into a video file. _Avoid_: export, build, compile.
 - **Soundtrack**: the quiet generated music under a video, made from a seed. _Avoid_: music, audio, track, score.
+- **Cue**: the stretch of a Timeline given to one Step, one Points Item, or a Scene without Steps; reading time and Hold are counted per Cue. _Avoid_: beat, segment, slot.
 
 ## Ports
 
