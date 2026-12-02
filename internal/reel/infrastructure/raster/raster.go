@@ -249,23 +249,16 @@ func (p *painter) arrow(a picture.Arrow) {
 	if len(drawn) < 2 {
 		return
 	}
-	length := pathLength(drawn)
-
 	var head *canvas.Path
 	body := drawn
 	if a.Head {
-		headLength := math.Min(arrowHeadLength, length)
-		last := drawn[len(drawn)-1].sub(drawn[len(drawn)-2]).unit()
-		tip := drawn[len(drawn)-1]
-		base := tip.sub(last.scale(headLength))
-		half := arrowHeadWidth / 2 * headLength / arrowHeadLength
-		normal := vec{-last.y, last.x}.scale(half)
+		var tri [3]vec
+		body, tri = arrowHead(drawn)
 		head = &canvas.Path{}
-		head.MoveTo(tip.x, tip.y)
-		head.LineTo(base.x+normal.x, base.y+normal.y)
-		head.LineTo(base.x-normal.x, base.y-normal.y)
+		head.MoveTo(tri[0].x, tri[0].y)
+		head.LineTo(tri[1].x, tri[1].y)
+		head.LineTo(tri[2].x, tri[2].y)
 		head.Close()
-		body = truncate(drawn, length-headLength)
 	}
 
 	var line *canvas.Path

@@ -119,3 +119,15 @@ func finite(values ...float64) bool {
 	}
 	return true
 }
+
+func arrowHead(drawn []vec) ([]vec, [3]vec) {
+	length := pathLength(drawn)
+	headLength := math.Min(arrowHeadLength, length)
+	body := truncate(drawn, length-headLength)
+	tip := drawn[len(drawn)-1]
+	base := body[len(body)-1]
+	direction := tip.sub(base).unit()
+	half := arrowHeadWidth / 2 * headLength / arrowHeadLength
+	normal := vec{-direction.y, direction.x}.scale(half)
+	return body, [3]vec{tip, base.add(normal), base.sub(normal)}
+}
