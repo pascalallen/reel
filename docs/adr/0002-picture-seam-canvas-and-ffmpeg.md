@@ -28,3 +28,4 @@ Alternatives considered:
 - The canvas library has no tagged releases and one main maintainer. It sits behind the `Rasteriser` port: replacing it touches one package.
 - Layout is ours to write. The Storyboard vocabulary is kept small (Lanes on a grid, Edges between the same or adjacent Lanes) so that layout stays a few hundred lines of pure code.
 - Users install `ffmpeg`. `libx264` is GPL; it is run as a separate program, never linked.
+- The canvas library brings an LGPL-2.1 text-processing module (`github.com/benoitkugler/textprocessing`) into the binary through its root package; it sits behind the `Rasteriser` port, and replacing it is tracked in issue #13.

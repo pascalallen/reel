@@ -12,6 +12,7 @@ What a reviewer checks in this repo. Each line names the failure it prevents. A 
 - `timeline.PictureAt(t)` is pure: no clock, no randomness, no map-order output. Prevents: goldens that flake and videos that differ between two renders of one Storyboard.
 - Frames reach the Encoder in order, whatever the worker count. Prevents: a video whose motion jumps backwards under load. Test with the race detector and more workers than frames.
 - The Soundtrack is a function of duration and seed only.
+- The Rasteriser gives identical bytes for one Picture and one destination size, from any goroutine, and rejects a bad Picture before it touches the destination. Prevents: Frames that differ with the worker count, and a half-drawn Frame after an error. Test: `TestRasteriseDeterminism` under `-race`, `TestRasteriseErrors`.
 
 ## Storyboards (user input)
 
@@ -38,6 +39,7 @@ What a reviewer checks in this repo. Each line names the failure it prevents. A 
 ## Soundtrack
 
 - The WAV has exactly `duration × sample rate` frames, a peak at or below −3 dBFS and no DC offset; it starts and ends in silence. Prevents: clipping, clicks, and audio that outlasts the video.
+- The Soundtrack is generated bar by bar from the seed and the bar number, never from the duration, with memory that does not grow with the duration. Prevents: a seam where a loop restarts, a longer video whose opening sounds different from a shorter one, and a ten-minute Render that holds the whole track in memory. Test: the prefix, determinism and memory tests in `infrastructure/lofi` (allocation for 4 s stays within 256 KB of allocation for 1 s).
 
 ## Tests
 
