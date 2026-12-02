@@ -31,6 +31,7 @@ What a reviewer checks in this repo. Each line names the failure it prevents. A 
 - MP4 is H.264, `yuv420p`, even dimensions, `+faststart`. Prevents: a file that will not play in QuickTime, Slack or a browser.
 - On failure the error carries ffmpeg's stderr tail; a cancelled context stops the process; no process, pipe or temporary file is left behind on any path. Prevents: a silent zero-byte file and orphaned encoders.
 - A missing `ffmpeg` is reported before any work, with the install command.
+- The output file appears only by renaming a finished temporary file, so a failed or cancelled encode leaves an existing file untouched and no half-written one. Prevents: a good render replaced by a truncated one. Test: the Encoder failure and cancellation tests.
 
 ## Soundtrack
 
