@@ -9,6 +9,7 @@ import (
 const (
 	accFrames     = 2 * barFrames
 	delayFrames   = beatFrames * 3 / 4
+	delaySpread   = 8 * msFrames
 	tableSize     = 4096
 	wobbleCycle   = 2 * sampleRate
 	leadFrames    = 6 * msFrames
@@ -25,7 +26,7 @@ const (
 	snareLevel    = 0.07
 	hatLevel      = 0.05
 	vinylLevel    = 0.0025
-	masterGain    = 1.0
+	masterGain    = 0.7
 	limiterKnee   = 0.5
 	limiterCeil   = 0.7
 )
@@ -49,12 +50,13 @@ func sine(cycles float64) float64 {
 type synth struct {
 	seed    int64
 	frames  int
+	limit   int
 	fadeIn  int
 	fadeOut int
 	piano   []float64
 	rhythm  []float64
 	delay   [2][]float64
-	delayAt int
+	delayAt [2]int
 	lowPass [2]biquad
 	vinyl   [2]float64
 }
@@ -67,7 +69,7 @@ func newSynth(seed int64, frames int) *synth {
 		fadeOut: min(fadeOutFrames, frames/2),
 		piano:   make([]float64, 2*accFrames),
 		rhythm:  make([]float64, 2*accFrames),
-		delay:   [2][]float64{make([]float64, delayFrames), make([]float64, delayFrames)},
+		delay:   [2][]float64{make([]float64, delayFrames), make([]float64, delayFrames+delaySpread)},
 		lowPass: [2]biquad{lowPass(3200), lowPass(3200)},
 	}
 }
@@ -90,34 +92,27 @@ func envelopeEdge(i, length, attack, release int) float64 {
 
 func (s *synth) addPiano(n note, barStart int) {
 	gl, gr := panGains(n.pan)
-	detune := math.Pow(2, 1.0/1200)
-	incL := n.freq / detune / sampleRate
-	incR := n.freq * detune / sampleRate
+	inc := n.freq / sampleRate
 	amp := pianoLevel * n.vel
 	fast := math.Exp(-1 / (0.25 * sampleRate))
 	slow := math.Exp(-1 / (1.5 * sampleRate))
 	indexDecay := math.Exp(-1 / (0.3 * sampleRate))
 	depth := 5.0 / 1200 * math.Ln2
 	transient, body, idx := 0.4, 0.6, 1.0
-	var pl, pr float64
+	var p float64
 	attack, release := 5*msFrames, damperFrames
-	for i := range n.length {
+	for i := range min(n.length, s.limit-n.start) {
 		abs := barStart + n.start + i
 		wobble := 1 + depth*sine(float64(abs%wobbleCycle)/wobbleCycle)
 		index := (0.3 + 1.5*idx*(0.6+0.4*n.vel)) / (2 * math.Pi)
 		a := amp * (transient + body) * envelopeEdge(i, n.length, attack, release)
-		l := sine(pl + index*sine(pl))
-		r := sine(pr + index*sine(pr))
+		y := a * sine(p+index*sine(p))
 		k := 2 * (n.start + i)
-		s.piano[k] += a * gl * l
-		s.piano[k+1] += a * gr * r
-		pl += incL * wobble
-		pr += incR * wobble
-		if pl > 1 {
-			pl--
-		}
-		if pr > 1 {
-			pr--
+		s.piano[k] += gl * y
+		s.piano[k+1] += gr * y
+		p += inc * wobble
+		if p > 1 {
+			p--
 		}
 		transient *= fast
 		body *= slow
@@ -129,7 +124,7 @@ func (s *synth) addBass(n note) {
 	inc := n.freq / sampleRate
 	decay := math.Exp(-1 / (0.9 * sampleRate))
 	env, p := n.vel*bassLevel, 0.0
-	for i := range n.length {
+	for i := range min(n.length, s.limit-n.start) {
 		y := env * envelopeEdge(i, n.length, 8*msFrames, 30*msFrames) * (sine(p) + 0.15*sine(2*p))
 		k := 2 * (n.start + i)
 		s.rhythm[k] += y
@@ -147,7 +142,7 @@ func (s *synth) addKick(h hit) {
 	sweep := math.Exp(-1 / (0.055 * sampleRate))
 	decay := math.Exp(-1 / (0.12 * sampleRate))
 	env, f, p := h.vel*kickLevel, 1.0, 0.0
-	for i := range length {
+	for i := range min(length, s.limit-h.start) {
 		y := env * envelopeEdge(i, length, 2*msFrames, 30*msFrames) * sine(p)
 		k := 2 * (h.start + i)
 		s.rhythm[k] += y
@@ -199,6 +194,7 @@ func (s *synth) gain(i int) float64 {
 
 func (s *synth) render(bar int, dst []byte) {
 	barStart := bar * barFrames
+	s.limit = s.frames - barStart
 	sc := compose(s.seed, bar)
 	noise := stream(s.seed, bar, 1)
 	for _, n := range sc.piano {
@@ -219,14 +215,16 @@ func (s *synth) render(bar int, dst []byte) {
 	count := len(dst) / bytesPerFrame
 	for i := range count {
 		var mix [2]float64
-		wet := [2]float64{s.delay[0][s.delayAt], s.delay[1][s.delayAt]}
+		wet := [2]float64{s.delay[0][s.delayAt[0]], s.delay[1][s.delayAt[1]]}
 		for ch := range 2 {
 			dry := s.piano[2*i+ch]
-			s.delay[ch][s.delayAt] = dry + delayFeedback*wet[1-ch]
+			s.delay[ch][s.delayAt[ch]] = dry + delayFeedback*wet[1-ch]
 			s.vinyl[ch] += 0.05 * (2*noise.Float64() - 1 - s.vinyl[ch])
 			mix[ch] = dry + delayWet*wet[ch] + s.rhythm[2*i+ch] + vinylLevel*s.vinyl[ch]
 		}
-		s.delayAt = (s.delayAt + 1) % delayFrames
+		for ch := range 2 {
+			s.delayAt[ch] = (s.delayAt[ch] + 1) % len(s.delay[ch])
+		}
 		g := s.gain(barStart + i)
 		for ch := range 2 {
 			y := s.lowPass[ch].step(mix[ch])

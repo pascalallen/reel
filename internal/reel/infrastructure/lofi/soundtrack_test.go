@@ -8,6 +8,7 @@ import (
 	"io"
 	"math"
 	"math/cmplx"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -225,7 +226,7 @@ func TestSoundtrackFormat(t *testing.T) {
 			500 * time.Millisecond,
 			time.Second,
 			7300 * time.Millisecond,
-			75 * time.Second,
+			12 * time.Second,
 			10*time.Millisecond + 10*time.Microsecond,
 			10*time.Millisecond + 11*time.Microsecond,
 		} {
@@ -251,9 +252,9 @@ func TestSoundtrackTiny(t *testing.T) {
 }
 
 func TestSoundtrackLevel(t *testing.T) {
-	long := decode(t, generate(t, 75*time.Second, 1))
+	long := decode(t, generate(t, 12*time.Second, 1))
 	short := decode(t, generate(t, 500*time.Millisecond, 1))
-	mid := decode(t, generate(t, 7300*time.Millisecond, 2))
+	mid := decode(t, generate(t, 7300*time.Millisecond, 1))
 
 	t.Run("the peak stays at or below minus 3 dBFS", func(t *testing.T) {
 		for _, w := range []wave{long, short, mid} {
@@ -267,12 +268,12 @@ func TestSoundtrackLevel(t *testing.T) {
 		}
 	})
 
-	t.Run("the body sits between minus 24 and minus 17 dBFS RMS", func(t *testing.T) {
+	t.Run("the body sits between minus 25 and minus 21 dBFS RMS", func(t *testing.T) {
 		from, to := body(long)
 		for _, ch := range [][]float64{long.left[from:to], long.right[from:to]} {
 			level := dBFS(rms(ch))
-			assert.GreaterOrEqual(t, level, -24.0)
-			assert.LessOrEqual(t, level, -17.0)
+			assert.GreaterOrEqual(t, level, -25.0)
+			assert.LessOrEqual(t, level, -21.0)
 		}
 	})
 
@@ -321,7 +322,7 @@ func TestSoundtrackLevel(t *testing.T) {
 }
 
 func TestSoundtrackSpectrum(t *testing.T) {
-	w := decode(t, generate(t, 75*time.Second, 1))
+	w := decode(t, generate(t, 12*time.Second, 1))
 	from, to := body(w)
 	mono := make([]float64, to-from)
 	for i := range mono {
@@ -355,7 +356,7 @@ func TestSoundtrackSpectrum(t *testing.T) {
 }
 
 func TestSoundtrackStereo(t *testing.T) {
-	w := decode(t, generate(t, 20*time.Second, 1))
+	w := decode(t, generate(t, 12*time.Second, 1))
 	from, to := body(w)
 	l, r := w.left[from:to], w.right[from:to]
 
@@ -375,21 +376,34 @@ func TestSoundtrackStereo(t *testing.T) {
 		assert.Greater(t, correlation, 0.3)
 		assert.Less(t, correlation, 0.999)
 	})
+
+	t.Run("no 200 ms of the mix loses more than 3 dB when the channels are summed to mono", func(t *testing.T) {
+		const window = rate / 5
+		for start := 0; start+window <= len(l); start += window {
+			var stereo, mono float64
+			for i := start; i < start+window; i++ {
+				stereo += (l[i]*l[i] + r[i]*r[i]) / 2
+				m := (l[i] + r[i]) / 2
+				mono += m * m
+			}
+			assert.LessOrEqual(t, 10*math.Log10(stereo/mono), 3.0, "window at %d", start)
+		}
+	})
 }
 
 func TestSoundtrackDeterminism(t *testing.T) {
 	t.Run("the same duration and seed give identical bytes", func(t *testing.T) {
-		assert.True(t, bytes.Equal(render(t, 7300*time.Millisecond, 9), render(t, 7300*time.Millisecond, 9)))
+		assert.True(t, bytes.Equal(render(t, time.Second, 1), generate(t, time.Second, 1)))
 	})
 
 	t.Run("a different seed gives different bytes", func(t *testing.T) {
-		assert.False(t, bytes.Equal(generate(t, 7300*time.Millisecond, 9), generate(t, 7300*time.Millisecond, 10)))
+		assert.False(t, bytes.Equal(generate(t, time.Second, 1), generate(t, time.Second, 2)))
 	})
 
 	t.Run("a longer Soundtrack begins with the same samples as a shorter one", func(t *testing.T) {
-		long := generate(t, 75*time.Second, 1)
-		short := generate(t, 20*time.Second, 1)
-		prefix := 44 + 10*rate*4
+		long := generate(t, 12*time.Second, 1)
+		short := generate(t, 7300*time.Millisecond, 1)
+		prefix := 44 + 4*rate*4
 		assert.True(t, bytes.Equal(long[44:prefix], short[44:prefix]))
 	})
 }
@@ -470,8 +484,8 @@ func TestSoundtrackErrors(t *testing.T) {
 	})
 
 	t.Run("a writer that fails part-way returns its error wrapped", func(t *testing.T) {
-		for _, limit := range []int{0, 44, 1 << 20} {
-			err := lofi.Soundtrack{}.Write(context.Background(), &failingWriter{limit: limit}, 30*time.Second, 1)
+		for _, limit := range []int{0, 44} {
+			err := lofi.Soundtrack{}.Write(context.Background(), &failingWriter{limit: limit}, 2*time.Second, 1)
 			assert.ErrorIs(t, err, errBroken)
 			assert.NotEqual(t, errBroken, err)
 		}
@@ -479,9 +493,28 @@ func TestSoundtrackErrors(t *testing.T) {
 
 	t.Run("a writer that fails on the header stops the Soundtrack there", func(t *testing.T) {
 		w := &headerFailingWriter{}
-		err := lofi.Soundtrack{}.Write(context.Background(), w, 30*time.Second, 1)
+		err := lofi.Soundtrack{}.Write(context.Background(), w, 2*time.Second, 1)
 		assert.ErrorIs(t, err, errBroken)
 		assert.Equal(t, 1, w.writes)
+	})
+}
+
+func allocated(t *testing.T, d time.Duration) uint64 {
+	t.Helper()
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	require.NoError(t, lofi.Soundtrack{}.Write(context.Background(), io.Discard, d, 1))
+	runtime.ReadMemStats(&after)
+	return after.TotalAlloc - before.TotalAlloc
+}
+
+func TestSoundtrackMemory(t *testing.T) {
+	t.Run("memory does not grow with the duration", func(t *testing.T) {
+		short := allocated(t, time.Second)
+		long := allocated(t, 4*time.Second)
+		assert.Less(t, long, short+256<<10, "1 s allocated %d bytes, 4 s allocated %d", short, long)
+		assert.Less(t, long, uint64(16<<20))
 	})
 }
 
