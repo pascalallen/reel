@@ -35,6 +35,7 @@ What a reviewer checks in this repo. Each line names the failure it prevents. A 
 ## Soundtrack
 
 - The WAV has exactly `duration × sample rate` frames, a peak at or below −3 dBFS and no DC offset; it starts and ends in silence. Prevents: clipping, clicks, and audio that outlasts the video.
+- The Soundtrack is generated bar by bar from the seed and the bar number, never from the duration, with memory that does not grow with the duration. Prevents: a seam where a loop restarts, a longer video whose opening sounds different from a shorter one, and a ten-minute Render that holds the whole track in memory. Test: the prefix and determinism tests in `infrastructure/lofi`.
 
 ## Tests
 
