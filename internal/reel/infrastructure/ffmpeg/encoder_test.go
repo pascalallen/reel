@@ -703,3 +703,128 @@ func TestFrames(t *testing.T) {
 		assert.Equal(t, os.FileMode(0o644), info.Mode().Perm())
 	})
 }
+
+func openWithin(t *testing.T, s video.EncodeSpec) (video.FrameSink, error) {
+	t.Helper()
+	type result struct {
+		sink video.FrameSink
+		err  error
+	}
+	done := make(chan result, 1)
+	go func() {
+		sink, err := ffmpeg.Encoder{}.Open(context.Background(), s)
+		done <- result{sink, err}
+	}()
+	select {
+	case r := <-done:
+		return r.sink, r.err
+	case <-time.After(5 * time.Second):
+		require.FailNow(t, "Open blocked")
+		return nil, nil
+	}
+}
+
+func TestSpecialFiles(t *testing.T) {
+	requireTools(t)
+	fifo := func(t *testing.T, dir string, name string) string {
+		path := filepath.Join(dir, name)
+		require.NoError(t, syscall.Mkfifo(path, 0o644))
+		return path
+	}
+
+	audioCases := map[string]func(t *testing.T, dir string) string{
+		"a FIFO": func(t *testing.T, dir string) string { return fifo(t, dir, "pipe.wav") },
+		"a symlink to a FIFO": func(t *testing.T, dir string) string {
+			target := fifo(t, dir, "pipe.wav")
+			link := filepath.Join(dir, "link.wav")
+			require.NoError(t, os.Symlink(target, link))
+			return link
+		},
+		"a dangling symlink": func(t *testing.T, dir string) string {
+			link := filepath.Join(dir, "dangling.wav")
+			require.NoError(t, os.Symlink(filepath.Join(dir, "gone.wav"), link))
+			return link
+		},
+		"a directory": func(t *testing.T, dir string) string { return dir },
+		"a file without read permission": func(t *testing.T, dir string) string {
+			path := filepath.Join(dir, "locked.wav")
+			writeWAV(t, path, 1)
+			require.NoError(t, os.Chmod(path, 0))
+			return path
+		},
+	}
+	for name, make := range audioCases {
+		t.Run("audio that is "+name+" fails fast", func(t *testing.T) {
+			if os.Geteuid() == 0 && name == "a file without read permission" {
+				return
+			}
+			dir := t.TempDir()
+			s := spec(filepath.Join(dir, "o.mp4"), video.MP4)
+			s.Audio = make(t, dir)
+			sink, err := openWithin(t, s)
+			require.Error(t, err)
+			assert.Nil(t, sink)
+			assert.Contains(t, err.Error(), "audio")
+			assert.NotContains(t, entries(t, dir), "o.mp4")
+		})
+	}
+
+	t.Run("an output path that is a directory fails fast", func(t *testing.T) {
+		dir := t.TempDir()
+		out := filepath.Join(dir, "o.mp4")
+		require.NoError(t, os.Mkdir(out, 0o755))
+		_, err := openWithin(t, spec(out, video.MP4))
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "directory")
+		assert.Equal(t, []string{"o.mp4"}, entries(t, dir))
+	})
+	t.Run("an output directory that is a FIFO fails fast", func(t *testing.T) {
+		dir := t.TempDir()
+		pipe := fifo(t, dir, "pipe")
+		_, err := openWithin(t, spec(filepath.Join(pipe, "o.mp4"), video.MP4))
+		require.Error(t, err)
+	})
+	t.Run("an output directory without write permission fails fast", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			return
+		}
+		dir := filepath.Join(t.TempDir(), "ro")
+		require.NoError(t, os.Mkdir(dir, 0o555))
+		_, err := openWithin(t, spec(filepath.Join(dir, "o.mp4"), video.MP4))
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "temporary")
+	})
+	t.Run("an output path that is a FIFO is replaced by the finished file", func(t *testing.T) {
+		dir := t.TempDir()
+		out := fifo(t, dir, "o.gif")
+		sink, err := openWithin(t, spec(out, video.GIF))
+		require.NoError(t, err)
+		require.NoError(t, sink.Write(testFrame(0)))
+		require.NoError(t, sink.Close())
+		assert.Equal(t, "gif", probe(t, out).stream(t, "video").CodecName)
+	})
+	t.Run("an output path that is a symlink to a FIFO replaces the link and leaves the FIFO", func(t *testing.T) {
+		dir := t.TempDir()
+		target := fifo(t, dir, "pipe")
+		out := filepath.Join(dir, "o.gif")
+		require.NoError(t, os.Symlink(target, out))
+		sink, err := openWithin(t, spec(out, video.GIF))
+		require.NoError(t, err)
+		require.NoError(t, sink.Write(testFrame(0)))
+		require.NoError(t, sink.Close())
+		info, err := os.Lstat(target)
+		require.NoError(t, err)
+		assert.NotZero(t, info.Mode()&os.ModeNamedPipe)
+		assert.Equal(t, "gif", probe(t, out).stream(t, "video").CodecName)
+	})
+	t.Run("an output path that is a dangling symlink is replaced", func(t *testing.T) {
+		dir := t.TempDir()
+		out := filepath.Join(dir, "o.gif")
+		require.NoError(t, os.Symlink(filepath.Join(dir, "gone"), out))
+		sink, err := openWithin(t, spec(out, video.GIF))
+		require.NoError(t, err)
+		require.NoError(t, sink.Write(testFrame(0)))
+		require.NoError(t, sink.Close())
+		assert.Equal(t, "gif", probe(t, out).stream(t, "video").CodecName)
+	})
+}

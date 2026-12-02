@@ -182,6 +182,9 @@ func validate(spec video.EncodeSpec) error {
 	if !info.IsDir() {
 		return fmt.Errorf("output directory %s is not a directory", dir)
 	}
+	if target, err := os.Stat(spec.Path); err == nil && target.IsDir() {
+		return fmt.Errorf("output path %s is a directory", spec.Path)
+	}
 	if spec.Format == video.MP4 && spec.Audio != "" {
 		if err := readable(spec.Audio); err != nil {
 			return fmt.Errorf("audio file: %w", err)
@@ -191,19 +194,18 @@ func validate(spec video.EncodeSpec) error {
 }
 
 func readable(path string) error {
-	f, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	info, err := f.Stat()
+	info, err := os.Stat(path)
 	if err != nil {
 		return err
 	}
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("%s is not a regular file", path)
 	}
-	return nil
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	return f.Close()
 }
 
 func arguments(spec video.EncodeSpec, tmp string, audio string) []string {
