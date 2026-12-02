@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+step() {
+    printf '\n== %s\n' "$1"
+}
+
+step "ffmpeg present"
+ffmpeg -version | head -n 1
+ffprobe -version | head -n 1
+
+step "go mod verify"
+go mod verify
+
+step "gofmt"
+unformatted="$(gofmt -l cmd internal)"
+if [ -n "$unformatted" ]; then
+    printf '%s\n' "$unformatted"
+    exit 1
+fi
+
+step "go vet"
+go vet ./...
+
+step "staticcheck"
+go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+
+step "go build"
+go build ./...
+
+step "go test -race -cover"
+go test -race -cover ./...
+
+step "govulncheck"
+go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+printf '\nverify: all steps passed\n'

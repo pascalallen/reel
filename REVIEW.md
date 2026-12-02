@@ -1,0 +1,47 @@
+# Review invariants
+
+What a reviewer checks in this repo. Each line names the failure it prevents. A change that can touch an invariant needs a test that fails without the guard.
+
+## Layers
+
+- The domain imports only the standard library and other domain packages; an adapter never imports another adapter. Prevents: a font or YAML type leaking into the Timeline, and adapters that cannot be swapped. Test: `internal/reel/architecture_test.go`.
+- The Rasteriser draws only what the Picture says. Prevents: layout or Theme logic hiding in an adapter where the domain goldens cannot see it.
+
+## Determinism
+
+- `timeline.PictureAt(t)` is pure: no clock, no randomness, no map-order output. Prevents: goldens that flake and videos that differ between two renders of one Storyboard.
+- Frames reach the Encoder in order, whatever the worker count. Prevents: a video whose motion jumps backwards under load. Test with the race detector and more workers than frames.
+- The Soundtrack is a function of duration and seed only.
+
+## Storyboards (user input)
+
+- Every problem has a path and reaches the user as `file:line:column` with the offending value; all problems are reported, not just the first. Prevents: an author fixing one typo per run.
+- No Storyboard panics, hangs or exhausts memory: unknown keys, empty lists, a duplicate Node id, an Edge to a missing Node, an Edge that skips a Lane, a Chain of one in `edges`, a Step with no Caption, huge or deeply nested input. Prevents: a stack trace instead of an error.
+- Limits are explicit (Scenes, Nodes per Lane, Lanes, Caption length) and a Storyboard that would not fit the canvas is rejected with the limit named. Prevents: text drawn outside the Frame or over another Node.
+
+## Pictures
+
+- Text stays inside the 96 px safe margin and inside its Node; a Caption is at most two lines. Prevents: clipped words at 1080p.
+- An Arrow never passes through a Node and stops short of the one it points at.
+- Both Themes meet WCAG AA: 4.5:1 for text, 3:1 for strokes and large text, including the dimmed state against the background where the text must stay legible. Test: the Theme contrast test.
+
+## ffmpeg
+
+- The command is an argument list, never a shell string; a path that starts with `-` or holds spaces or quotes is still one argument. Prevents: argument injection through a file name.
+- MP4 is H.264, `yuv420p`, even dimensions, `+faststart`. Prevents: a file that will not play in QuickTime, Slack or a browser.
+- On failure the error carries ffmpeg's stderr tail; a cancelled context stops the process; no process, pipe or temporary file is left behind on any path. Prevents: a silent zero-byte file and orphaned encoders.
+- A missing `ffmpeg` is reported before any work, with the install command.
+
+## Soundtrack
+
+- The WAV has exactly `duration × sample rate` frames, a peak at or below −3 dBFS and no DC offset; it starts and ends in silence. Prevents: clipping, clicks, and audio that outlasts the video.
+
+## Tests
+
+- A test asserts what its name says: one that still passes with the guard removed is a defect.
+- A golden changes only on purpose, and the PR says what changed on screen.
+- A test that needs `ffmpeg` fails without it; it never skips.
+
+## Open source hygiene
+
+- Embedded fonts ship with their licence text. No bundled audio. No name of a private project, host or person in any tracked file.

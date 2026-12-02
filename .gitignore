@@ -1,0 +1,13 @@
+.DS_Store
+.idea/
+/reel
+/out/
+*.mp4
+*.wav
+!internal/**/testdata/**
+
+# Claude Code: personal, never committed
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.agents/
