@@ -2,10 +2,12 @@ package ffmpeg_test
 
 import (
 	"context"
+	"fmt"
 	"image"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -66,6 +68,7 @@ func TestOpenValidation(t *testing.T) {
 		{"a zero width is rejected", func(s *video.EncodeSpec) { s.Width = 0 }, "positive"},
 		{"a negative height is rejected", func(s *video.EncodeSpec) { s.Height = -2 }, "positive"},
 		{"an oversized width is rejected", func(s *video.EncodeSpec) { s.Width = 100000 }, "exceeds"},
+		{"a frame with more pixels than 8K is rejected", func(s *video.EncodeSpec) { s.Width, s.Height = 7680, 7680 }, "exceeds"},
 		{"an odd MP4 width is rejected", func(s *video.EncodeSpec) { s.Width = 321 }, "even"},
 		{"an odd MP4 height is rejected", func(s *video.EncodeSpec) { s.Height = 181 }, "even"},
 		{"a frame rate of zero is rejected", func(s *video.EncodeSpec) { s.FPS = 0 }, "frame rate"},
@@ -205,6 +208,134 @@ func TestEncodeMP4WithAudio(t *testing.T) {
 		encode(t, s, testFrame, frames)
 		assert.InDelta(t, 2.0, probe(t, s.Path).stream(t, "audio").seconds(t), 0.1)
 		assert.Less(t, meanVolume(t, s.Path, 1.85), meanVolume(t, s.Path, 0.9)-6)
+	})
+}
+
+func TestAudioThatCannotBeUsed(t *testing.T) {
+	requireTools(t)
+	dir := t.TempDir()
+	empty := filepath.Join(dir, "empty.wav")
+	writeSamples(t, empty, 0)
+	text := filepath.Join(dir, "text.wav")
+	require.NoError(t, os.WriteFile(text, []byte("this is not audio at all, just words\n"), 0o644))
+	silentVideo := filepath.Join(dir, "video.mp4")
+	require.NoError(t, exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=1",
+		"-an", "-y", silentVideo).Run())
+	tiny := filepath.Join(dir, "tiny.wav")
+	writeSamples(t, tiny, 5)
+
+	for _, fit := range []bool{false, true} {
+		suffix := " without FitAudio"
+		if fit {
+			suffix = " with FitAudio"
+		}
+		for name, path := range map[string]string{"a WAV with no samples": empty, "a text file": text, "a file with only a video stream": silentVideo} {
+			t.Run(name+" is refused before any encode starts"+suffix, func(t *testing.T) {
+				out := filepath.Join(dir, "refused.mp4")
+				s := spec(out, video.MP4)
+				s.Audio = path
+				s.FitAudio = fit
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				sink, err := ffmpeg.Encoder{}.Open(ctx, s)
+				require.Error(t, err)
+				assert.Nil(t, sink)
+				assert.Contains(t, err.Error(), "audio")
+				assert.NoError(t, ctx.Err())
+				assert.NotContains(t, entries(t, dir), "refused.mp4")
+			})
+		}
+		t.Run("a WAV of five samples encodes and finishes"+suffix, func(t *testing.T) {
+			s := spec(filepath.Join(dir, "tiny.mp4"), video.MP4)
+			s.Audio = tiny
+			s.FitAudio = fit
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			sink, err := ffmpeg.Encoder{}.Open(ctx, s)
+			require.NoError(t, err)
+			for i := 0; i < frames; i++ {
+				require.NoError(t, sink.Write(testFrame(i)))
+			}
+			require.NoError(t, sink.Close())
+			assert.Equal(t, "60", probe(t, s.Path).stream(t, "video").Frames)
+		})
+	}
+	t.Run("an audio probe that runs too long is reported", func(t *testing.T) {
+		restore := ffmpeg.SetProbeTimeout(300 * time.Millisecond)
+		defer restore()
+		bin := script(t, "exec sleep 30")
+		s := spec(filepath.Join(dir, "slow.mp4"), video.MP4)
+		s.Audio = tiny
+		start := time.Now()
+		_, err := ffmpeg.Encoder{Binary: bin}.Open(context.Background(), s)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "longer than")
+		assert.Less(t, time.Since(start), 5*time.Second)
+	})
+}
+
+func TestFramesWrittenSetTheVideo(t *testing.T) {
+	requireTools(t)
+	dir := t.TempDir()
+	wav := filepath.Join(dir, "long.wav")
+	writeWAV(t, wav, 5)
+	short := filepath.Join(dir, "short.wav")
+	writeWAV(t, short, 0.5)
+	for _, n := range []int{55, 60, 61, 90} {
+		for _, c := range []struct {
+			name  string
+			audio string
+			fit   bool
+		}{{"no audio", "", false}, {"audio used as it is", wav, false}, {"fitted audio", short, true}} {
+			t.Run(fmt.Sprintf("%d frames with %s give a video of exactly those frames", n, c.name), func(t *testing.T) {
+				s := spec(filepath.Join(t.TempDir(), "o.mp4"), video.MP4)
+				s.Audio = c.audio
+				s.FitAudio = c.fit
+				encode(t, s, func(i int) *image.RGBA { return testFrame(i % frames) }, n)
+				p := probe(t, s.Path)
+				assert.Equal(t, strconv.Itoa(n), p.stream(t, "video").Frames)
+				if c.audio != "" {
+					assert.InDelta(t, 2.0, p.stream(t, "audio").seconds(t), 0.1)
+				}
+			})
+		}
+	}
+}
+
+func TestFittedAudioLevels(t *testing.T) {
+	requireTools(t)
+	dir := t.TempDir()
+	wav := filepath.Join(dir, "loud.wav")
+	writeWAV(t, wav, 3)
+	source := rmsDB(decodePCM(t, wav), 0.5, 2.5)
+
+	s := spec(filepath.Join(dir, "fit.mp4"), video.MP4)
+	s.Duration = 8 * time.Second
+	s.Audio = wav
+	s.FitAudio = true
+	encode(t, s, func(i int) *image.RGBA { return testFrame(i % frames) }, 8*fps)
+	pcm := decodePCM(t, s.Path)
+	body := rmsDB(pcm, 3.0, 4.0)
+	t.Logf("source %.1f dB, opening %.1f, 0.75s %.1f, body %.1f, ending %.1f", source, rmsDB(pcm, 0, 0.1), rmsDB(pcm, 0.7, 0.8), body, rmsDB(pcm, 7.9, 8.0))
+
+	t.Run("the body is at background level, well below a loud source", func(t *testing.T) {
+		assert.Less(t, body, source-8)
+		assert.Greater(t, body, -36.0)
+		assert.Less(t, body, -20.0)
+	})
+	t.Run("the opening is near silence and rises", func(t *testing.T) {
+		opening := rmsDB(pcm, 0, 0.1)
+		middle := rmsDB(pcm, 0.7, 0.8)
+		assert.Less(t, opening, body-20)
+		assert.Greater(t, middle, opening+6)
+		assert.Less(t, middle, body)
+	})
+	t.Run("the ending falls to near silence", func(t *testing.T) {
+		assert.Less(t, rmsDB(pcm, 7.9, 8.0), body-20)
+		assert.Greater(t, rmsDB(pcm, 6.0, 6.2), rmsDB(pcm, 7.5, 7.7))
+	})
+	t.Run("the track lasts the video duration", func(t *testing.T) {
+		assert.InDelta(t, 8.0, probe(t, s.Path).stream(t, "audio").seconds(t), 0.1)
 	})
 }
 

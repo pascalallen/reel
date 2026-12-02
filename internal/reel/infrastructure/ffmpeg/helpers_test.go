@@ -172,8 +172,12 @@ func psnr(a []byte, b []byte) float64 {
 
 func writeWAV(t *testing.T, path string, seconds float64) {
 	t.Helper()
+	writeSamples(t, path, int(seconds*44100))
+}
+
+func writeSamples(t *testing.T, path string, n int) {
+	t.Helper()
 	const rate = 44100
-	n := int(seconds * rate)
 	var buf bytes.Buffer
 	buf.WriteString("RIFF")
 	_ = binary.Write(&buf, binary.LittleEndian, uint32(36+n*2))
@@ -226,4 +230,29 @@ func meanVolume(t *testing.T, path string, from float64) float64 {
 	}
 	require.Fail(t, "no volumedetect output", string(out))
 	return 0
+}
+
+func decodePCM(t *testing.T, path string) []int16 {
+	t.Helper()
+	out, err := exec.Command("ffmpeg", "-v", "error", "-i", "file:"+path, "-vn", "-ac", "1", "-ar", "48000",
+		"-f", "s16le", "-").Output()
+	require.NoError(t, err)
+	pcm := make([]int16, len(out)/2)
+	for i := range pcm {
+		pcm[i] = int16(binary.LittleEndian.Uint16(out[2*i:]))
+	}
+	return pcm
+}
+
+func rmsDB(pcm []int16, from float64, to float64) float64 {
+	a, b := int(from*48000), int(to*48000)
+	if b > len(pcm) {
+		b = len(pcm)
+	}
+	var sum float64
+	for _, v := range pcm[a:b] {
+		f := float64(v) / 32768
+		sum += f * f
+	}
+	return 10 * math.Log10(sum/float64(b-a)+1e-12)
 }

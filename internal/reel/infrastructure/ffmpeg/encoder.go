@@ -14,10 +14,13 @@ import (
 	"github.com/pascalallen/reel/internal/reel/domain/video"
 )
 
+var probeTimeout = 10 * time.Second
+
 const (
-	maxDimension = 16384
-	maxFPS       = 60
-	killDelay    = 2 * time.Second
+	maxSide   = 7680
+	maxPixels = 7680 * 4320
+	maxFPS    = 60
+	killDelay = 2 * time.Second
 )
 
 const installHint = "install it with `brew install ffmpeg` on macOS or `sudo apt-get install ffmpeg` on Debian or Ubuntu"
@@ -66,6 +69,11 @@ func (e Encoder) Open(ctx context.Context, spec video.EncodeSpec) (video.FrameSi
 			return nil, fmt.Errorf("resolve audio path: %w", err)
 		}
 	}
+	if audio != "" {
+		if err := e.probeAudio(ctx, audio); err != nil {
+			return nil, err
+		}
+	}
 	file, err := os.CreateTemp(filepath.Dir(path), ".reel-*"+extension(spec.Format))
 	if err != nil {
 		return nil, fmt.Errorf("create temporary output: %w", err)
@@ -111,6 +119,32 @@ func (e Encoder) Open(ctx context.Context, spec video.EncodeSpec) (video.FrameSi
 	return s, nil
 }
 
+func (e Encoder) probeAudio(ctx context.Context, audio string) error {
+	pctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	defer cancel()
+	out, err := exec.CommandContext(pctx, e.binary(),
+		"-hide_banner", "-loglevel", "error", "-nostdin",
+		"-i", "file:"+audio, "-map", "0:a:0", "-t", "1", "-vn", "-ac", "1", "-f", "s16le", "-",
+	).Output()
+	if err != nil {
+		if ctx.Err() != nil {
+			return fmt.Errorf("probe audio: %w", ctx.Err())
+		}
+		if pctx.Err() != nil {
+			return fmt.Errorf("audio file %s: probing took longer than %s", audio, probeTimeout)
+		}
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return fmt.Errorf("audio file %s has no decodable audio: %s", audio, strings.TrimSpace(string(exit.Stderr)))
+		}
+		return fmt.Errorf("probe audio (%s): %w; %s", e.binary(), err, installHint)
+	}
+	if len(out) == 0 {
+		return fmt.Errorf("audio file %s has no audio samples", audio)
+	}
+	return nil
+}
+
 func extension(format video.Format) string {
 	if format == video.GIF {
 		return ".gif"
@@ -125,8 +159,8 @@ func validate(spec video.EncodeSpec) error {
 	if spec.Width <= 0 || spec.Height <= 0 {
 		return fmt.Errorf("size %dx%d must be positive", spec.Width, spec.Height)
 	}
-	if spec.Width > maxDimension || spec.Height > maxDimension {
-		return fmt.Errorf("size %dx%d exceeds %d", spec.Width, spec.Height, maxDimension)
+	if spec.Width > maxSide || spec.Height > maxSide || spec.Width*spec.Height > maxPixels {
+		return fmt.Errorf("size %dx%d exceeds the %d pixel limit (7680x4320)", spec.Width, spec.Height, maxPixels)
 	}
 	if spec.Format == video.MP4 && (spec.Width%2 != 0 || spec.Height%2 != 0) {
 		return fmt.Errorf("size %dx%d must be even for MP4", spec.Width, spec.Height)
@@ -194,7 +228,7 @@ func arguments(spec video.EncodeSpec, tmp string, audio string) []string {
 		args = append(args, "-stream_loop", "-1")
 	}
 	if audio != "" {
-		args = append(args, "-i", "file:"+audio)
+		args = append(args, "-t", seconds, "-i", "file:"+audio)
 	}
 	args = append(args, "-map", "0:v:0")
 	if audio != "" {
@@ -216,7 +250,7 @@ func arguments(spec video.EncodeSpec, tmp string, audio string) []string {
 			args = append(args, "-af", fitFilter(spec.Duration))
 		}
 	}
-	return append(args, "-t", seconds, "-f", "mp4", "file:"+tmp)
+	return append(args, "-f", "mp4", "file:"+tmp)
 }
 
 func fitFilter(d time.Duration) string {
