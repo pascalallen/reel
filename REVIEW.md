@@ -25,6 +25,7 @@ What a reviewer checks in this repo. Each line names the failure it prevents. A 
 - An Arrow never passes through a Node and stops short of the one it points at.
 - Both Themes meet WCAG AA: 4.5:1 for text, 3:1 for strokes and large text, including the dimmed state against the background where the text must stay legible. Test: the Theme contrast test.
 - Every animation settles inside its Cue and the last 2.5 s of a video are one still Picture; Arrows that share a Node side get their own attachment points, and no two Arrows run along the same line. Prevents: a video that ends mid-motion and Arrows drawn over each other. Test: the `timeline` property tests.
+- Arrows between two Lanes cross only when their Nodes swap order, and then once at a right angle; no Arrow runs on top of another, through a Node or through a label; every text element wraps by measured width and is refused only when it truly cannot fit, at a path the loader maps to a line. Prevents: tangled fan-outs, fake Edges between stacked Nodes, and legal Storyboards refused for the wrong reason. Test: `TestRoutingProperties`, `TestProblemPaths`, `TestCaptionWrapping`, `TestGroupLabels`.
 
 ## ffmpeg
 

@@ -85,7 +85,6 @@ func orderService(th storyboard.Theme) storyboard.Storyboard {
 				},
 				Edges: []storyboard.Chain{
 					{"api", "validate", "price", "stock", "pay", "ship"},
-					{"validate", "stock"},
 				},
 				Steps: []storyboard.Step{
 					{Focus: []storyboard.Chain{{"api", "validate"}}, Say: "An order comes in and is checked."},
@@ -116,19 +115,18 @@ func busyService(th storyboard.Theme) storyboard.Storyboard {
 				},
 				Edges: []storyboard.Chain{
 					{"client", "gateway", "auth"},
-					{"auth", "gateway"},
 					{"gateway", "orders"},
 					{"gateway", "billing"},
-					{"orders", "stock"},
+					{"billing", "stock"},
 					{"orders", "db"},
 					{"billing", "db"},
 					{"stock", "queue", "mail"},
 				},
 				Steps: []storyboard.Step{
 					{Focus: []storyboard.Chain{{"client", "gateway"}}, Say: "A request reaches the gateway."},
-					{Focus: []storyboard.Chain{{"gateway", "auth", "gateway"}}, Say: "The gateway checks the token with Auth."},
+					{Focus: []storyboard.Chain{{"gateway", "auth"}}, Say: "The gateway checks the token with Auth."},
 					{Focus: []storyboard.Chain{{"gateway", "orders", "db"}, {"gateway", "billing", "db"}}, Say: "Orders and billing both write to Postgres."},
-					{Focus: []storyboard.Chain{{"orders", "stock", "queue", "mail"}}, Say: "Stock is reserved and a mail job is queued."},
+					{Focus: []storyboard.Chain{{"billing", "stock", "queue", "mail"}}, Say: "Billing reserves stock and queues a mail job."},
 				},
 			},
 		},

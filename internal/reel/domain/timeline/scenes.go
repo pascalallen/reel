@@ -25,11 +25,10 @@ const (
 	headingLH    = 54.0
 	noteSize     = 34.0
 	noteLH       = 44.0
-	noteWidth    = 1200.0
+	noteWidth    = captionWidth
 	captionSize  = 34.0
 	captionLH    = 44.0
-	captionWidth = 1200.0
-	captionRunes = 60
+	captionWidth = 1440.0
 	captionTop   = safeBottom - 2*captionLH
 	areaGap      = 48.0
 	itemSize     = 40.0
@@ -41,23 +40,26 @@ const (
 )
 
 func path(i int, rest string) string {
+	if rest == "" {
+		return fmt.Sprintf("scenes[%d]", i)
+	}
 	return fmt.Sprintf("scenes[%d].%s", i, rest)
 }
 
-func tooLong(i int, field, what string) storyboard.Problem {
-	return storyboard.Problem{Path: path(i, field), Message: fmt.Sprintf("the %s needs more than two lines; shorten it", what)}
+func tooLong(i int, field, what string, err *fitError) storyboard.Problem {
+	return storyboard.Problem{Path: path(i, field), Message: err.message(what)}
 }
 
 func titleScene(sc storyboard.Scene, i int, m picture.Measurer, size float64) (scene, []storyboard.Problem) {
 	var problems []storyboard.Problem
 	lh := math.Round(size * 1.15)
-	heading, ok := wrap(m, picture.SansBold, size, titleWidth, 0, sc.Heading)
-	if !ok || len(heading) > 2 {
-		problems = append(problems, tooLong(i, "heading", "heading"))
+	heading, err := fit(m, picture.SansBold, size, titleWidth, 2, sc.Heading)
+	if err != nil {
+		problems = append(problems, tooLong(i, sc.Kind.String(), "heading", err))
 	}
-	note, ok := wrap(m, picture.Sans, noteSize, noteWidth, 0, sc.Note)
-	if !ok || len(note) > 2 {
-		problems = append(problems, tooLong(i, "note", "note"))
+	note, err := fit(m, picture.Sans, noteSize, noteWidth, 2, sc.Note)
+	if err != nil {
+		problems = append(problems, tooLong(i, "note", "note", err))
 	}
 	if len(problems) > 0 {
 		return scene{}, problems
@@ -95,9 +97,9 @@ func titleScene(sc storyboard.Scene, i int, m picture.Measurer, size float64) (s
 }
 
 func headingSprite(sc storyboard.Scene, i int, m picture.Measurer, beats int) (*sprite, float64, []storyboard.Problem) {
-	lines, ok := wrap(m, picture.SansSemibold, headingSize, safeRight-margin, 0, sc.Heading)
-	if !ok || len(lines) > 2 {
-		return nil, margin, []storyboard.Problem{tooLong(i, "heading", "heading")}
+	lines, err := fit(m, picture.SansSemibold, headingSize, safeRight-margin, 2, sc.Heading)
+	if err != nil {
+		return nil, margin, []storyboard.Problem{tooLong(i, sc.Kind.String(), "heading", err)}
 	}
 	if len(lines) == 0 {
 		return nil, margin, nil
@@ -115,9 +117,9 @@ func pointsScene(sc storyboard.Scene, i int, m picture.Measurer, th theme.Theme)
 	items := make([][]string, len(sc.Items))
 	widestLine := 0.0
 	for j, it := range sc.Items {
-		lines, ok := wrap(m, picture.Sans, itemSize, itemWidth, 0, it)
-		if !ok || len(lines) > 2 {
-			problems = append(problems, tooLong(i, fmt.Sprintf("items[%d]", j), "item"))
+		lines, err := fit(m, picture.Sans, itemSize, itemWidth, 2, it)
+		if err != nil {
+			problems = append(problems, tooLong(i, fmt.Sprintf("items[%d]", j), "item", err))
 			continue
 		}
 		items[j] = lines
@@ -135,7 +137,7 @@ func pointsScene(sc storyboard.Scene, i int, m picture.Measurer, th theme.Theme)
 		block += float64(len(lines)) * itemLH
 	}
 	if block > safeBottom-areaTop {
-		return scene{}, []storyboard.Problem{{Path: path(i, "items"), Message: "the items do not fit on the screen; shorten them"}}
+		return scene{}, []storyboard.Problem{{Path: path(i, ""), Message: fmt.Sprintf("the %d items do not fit on the screen; use fewer items or shorten them", len(sc.Items))}}
 	}
 	column := itemIndent + math.Ceil(widestLine)
 	x := math.Floor(centreX - column/2)

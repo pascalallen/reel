@@ -84,7 +84,7 @@ func build(sc storyboard.Scene, i int, m picture.Measurer, th theme.Theme) (scen
 	case storyboard.Points:
 		return pointsScene(sc, i, m, th)
 	}
-	return scene{}, []storyboard.Problem{{Path: path(i, "kind"), Message: "the scene has no known kind; use title, flow, points or outro"}}
+	return scene{}, []storyboard.Problem{{Path: path(i, ""), Message: "the scene has no known kind; start it with title, flow, points or outro"}}
 }
 
 func (tl Timeline) Duration() time.Duration {

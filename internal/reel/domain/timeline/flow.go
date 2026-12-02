@@ -16,9 +16,9 @@ func flowScene(sc storyboard.Scene, i int, m picture.Measurer, th theme.Theme) (
 	problems = append(problems, ps...)
 	captions := make([]*picture.Text, len(sc.Steps))
 	for k, st := range sc.Steps {
-		lines, ok := wrap(m, picture.Sans, captionSize, captionWidth, captionRunes, st.Say)
-		if !ok || len(lines) > 2 {
-			problems = append(problems, storyboard.Problem{Path: path(i, fmt.Sprintf("steps[%d].say", k)), Message: "the caption needs more than two lines; shorten it to about 120 characters"})
+		lines, err := fit(m, picture.Sans, captionSize, captionWidth, 2, st.Say)
+		if err != nil {
+			problems = append(problems, tooLong(i, fmt.Sprintf("steps[%d].say", k), "caption", err))
 			continue
 		}
 		captions[k] = captionText(lines)

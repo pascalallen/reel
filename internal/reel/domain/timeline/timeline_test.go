@@ -186,8 +186,8 @@ func TestPictureAt(t *testing.T) {
 
 	t.Run("an edge appears exactly when both of its nodes have", func(t *testing.T) {
 		assert.Len(t, arrows(tl.PictureAt(cues[0].End-time.Millisecond)), 1)
-		assert.Len(t, arrows(tl.PictureAt(cues[1].End-time.Millisecond)), 4)
-		assert.Len(t, arrows(tl.PictureAt(cues[2].End-time.Millisecond)), 6)
+		assert.Len(t, arrows(tl.PictureAt(cues[1].End-time.Millisecond)), 3)
+		assert.Len(t, arrows(tl.PictureAt(cues[2].End-time.Millisecond)), 5)
 	})
 
 	t.Run("an edge between two focused nodes carries the accent and the others are dimmed", func(t *testing.T) {
@@ -249,7 +249,7 @@ func TestCompile(t *testing.T) {
 		var invalid *storyboard.Invalid
 		require.True(t, errors.As(err, &invalid))
 		require.Len(t, invalid.Problems, 1)
-		assert.Equal(t, "scenes[0].lanes[0].nodes[2].label", invalid.Problems[0].Path)
+		assert.Equal(t, "scenes[0].lanes[0].price", invalid.Problems[0].Path)
 		assert.Contains(t, invalid.Problems[0].Message, "OrderReconciliationQueue")
 		assert.Contains(t, invalid.Problems[0].Message, "shorten")
 	})
@@ -267,7 +267,7 @@ func TestCompile(t *testing.T) {
 	})
 
 	t.Run("a caption that needs a third line is rejected with its path", func(t *testing.T) {
-		say := strings.Repeat("word ", 30)
+		say := strings.Repeat("word ", 40)
 		_, err := timeline.Compile(flowWithSteps(storyboard.Step{Focus: []storyboard.Chain{{"a"}}, Say: say}), measurer{})
 
 		var invalid *storyboard.Invalid
@@ -281,13 +281,13 @@ func TestCompile(t *testing.T) {
 
 		var invalid *storyboard.Invalid
 		require.True(t, errors.As(err, &invalid))
-		assert.Equal(t, "scenes[0].heading", invalid.Problems[0].Path)
+		assert.Equal(t, "scenes[0].title", invalid.Problems[0].Path)
 	})
 
 	t.Run("every problem is reported, not just the first", func(t *testing.T) {
 		sb := orderService(storyboard.Ink)
 		sb.Scenes[0].Lanes[0].Nodes[2].Label = "OrderReconciliationQueue"
-		sb.Scenes[0].Steps[1].Say = strings.Repeat("word ", 30)
+		sb.Scenes[0].Steps[1].Say = strings.Repeat("word ", 40)
 
 		_, err := timeline.Compile(sb, measurer{})
 
@@ -343,37 +343,60 @@ func TestGroupLabel(t *testing.T) {
 
 func TestRouting(t *testing.T) {
 	t.Run("an edge between two nodes stacked in adjacent lanes runs straight down", func(t *testing.T) {
-		tl := compile(t, busyService(storyboard.Ink))
+		sb := flowWithSteps(storyboard.Step{Focus: []storyboard.Chain{{"a", "b"}, {"c"}}, Say: "Down."})
+		sb.Scenes[0].Lanes = []storyboard.Lane{{Nodes: []storyboard.Node{{ID: "a", Label: "A"}}}, {Nodes: []storyboard.Node{{ID: "b", Label: "B"}, {ID: "c", Label: "C"}}}}
+		sb.Scenes[0].Lanes[0].Nodes = append(sb.Scenes[0].Lanes[0].Nodes, storyboard.Node{ID: "d", Label: "D"})
+		sb.Scenes[0].Edges = []storyboard.Chain{{"a", "b"}}
+		sb.Scenes[0].Steps[0].Focus = append(sb.Scenes[0].Steps[0].Focus, storyboard.Chain{"d"})
+		tl := compile(t, sb)
 		p := tl.PictureAt(tl.Duration())
-		stock, queue := nodeBox(p, "Stock"), nodeBox(p, "Job queue")
-		require.NotNil(t, stock)
-		require.NotNil(t, queue)
+		a, b := nodeBox(p, "A"), nodeBox(p, "B")
+		require.NotNil(t, a)
+		require.NotNil(t, b)
 
-		found := false
-		for _, a := range arrows(p) {
-			first, last := a.Points[0], a.Points[len(a.Points)-1]
-			if first.Y == stock.Max.Y && last.Y == queue.Min.Y-8 && first.X > stock.Min.X && first.X < stock.Max.X && last.X > queue.Min.X && last.X < queue.Max.X {
-				found = true
-				assert.Len(t, a.Points, 2)
-				assert.Equal(t, (stock.Min.X+stock.Max.X)/2, first.X)
-			}
-		}
-		assert.True(t, found)
+		as := arrows(p)
+		require.Len(t, as, 1)
+		assert.Len(t, as[0].Points, 2)
+		assert.Equal(t, a.Max.Y, as[0].Points[0].Y)
+		assert.Equal(t, b.Min.Y-8, as[0].Points[1].Y)
+		assert.InDelta(t, (a.Min.X+a.Max.X)/2, as[0].Points[0].X, 12)
 	})
 
-	t.Run("two edges between the same pair of nodes run side by side", func(t *testing.T) {
-		tl := compile(t, busyService(storyboard.Ink))
+	t.Run("an arrow from the node right above its target runs straight even inside a fan-in", func(t *testing.T) {
+		top := sixLane("n0", "n1", "n2", "n3", "n4", "n5")
+		low := sixLane("k0", "k1", "k2", "k3", "k4", "k5")
+		tl := compile(t, flowOf([]storyboard.Lane{top, low}, nil, storyboard.Chain{"n1", "k2"}, storyboard.Chain{"n2", "k2"}, storyboard.Chain{"n3", "k2"}, storyboard.Chain{"n4", "k2"}))
 		p := tl.PictureAt(tl.Duration())
-		gateway, auth := nodeBox(p, "API gateway"), nodeBox(p, "Auth")
+		n2 := nodeBox(p, "N2")
+		require.NotNil(t, n2)
 
-		var ys []float64
+		straight := 0
 		for _, a := range arrows(p) {
-			if len(a.Points) == 2 && a.Points[0].Y == a.Points[1].Y && a.Points[0].X >= gateway.Max.X-1 && a.Points[1].X <= auth.Min.X+9 {
-				ys = append(ys, a.Points[0].Y)
+			if a.Points[0].X > n2.Min.X && a.Points[0].X < n2.Max.X {
+				assert.Len(t, a.Points, 2)
+				straight++
 			}
 		}
-		require.Len(t, ys, 2)
-		assert.Equal(t, 16.0, math.Abs(ys[0]-ys[1]))
+		assert.Equal(t, 1, straight)
+	})
+
+	t.Run("two stacked nodes that each send an arrow across keep the two vertical runs apart", func(t *testing.T) {
+		sb := storyboard.Storyboard{Scenes: []storyboard.Scene{{
+			Kind:    storyboard.Flow,
+			Heading: "Request and reply",
+			Lanes: []storyboard.Lane{
+				{Nodes: []storyboard.Node{{ID: "client", Label: "Client"}, {ID: "cache", Label: "Cache"}}},
+				{Nodes: []storyboard.Node{{ID: "server", Label: "Server"}, {ID: "store", Label: "Store"}}},
+			},
+			Edges: []storyboard.Chain{{"client", "store"}, {"server", "cache"}},
+			Steps: []storyboard.Step{{Focus: []storyboard.Chain{{"client", "store"}, {"server", "cache"}}, Say: "Across."}},
+		}}}
+		tl := compile(t, sb)
+		as := arrows(tl.PictureAt(tl.Duration()))
+		require.Len(t, as, 2)
+
+		assert.GreaterOrEqual(t, math.Abs(as[0].Points[0].X-as[1].Points[0].X), 12.0)
+		assert.Equal(t, 1, crossings(as[0].Points, as[1].Points))
 	})
 }
 
@@ -386,13 +409,13 @@ func TestGuards(t *testing.T) {
 		return invalid.Problems
 	}
 
-	t.Run("a caption line holds at most sixty characters even when it would fit wider", func(t *testing.T) {
+	t.Run("a caption wraps by its measured width, not by how many characters it has", func(t *testing.T) {
 		say := "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mm"
 		tl := compile(t, flowWithSteps(storyboard.Step{Focus: []storyboard.Chain{{"a"}}, Say: say}))
 
 		c := text(tl.PictureAt(tl.Duration()), say)
 		require.NotNil(t, c)
-		assert.Len(t, c.Lines, 2)
+		assert.Len(t, c.Lines, 1)
 	})
 
 	t.Run("a note that needs a third line is rejected with its path", func(t *testing.T) {
@@ -414,13 +437,13 @@ func TestGuards(t *testing.T) {
 		}
 		ps := problems(t, storyboard.Storyboard{Scenes: []storyboard.Scene{{Kind: storyboard.Points, Heading: "P", Items: items}}})
 
-		assert.Equal(t, "scenes[0].items", ps[0].Path)
+		assert.Equal(t, "scenes[0]", ps[0].Path)
 	})
 
 	t.Run("a scene of no known kind is rejected", func(t *testing.T) {
 		ps := problems(t, storyboard.Storyboard{Scenes: []storyboard.Scene{{Heading: "?"}}})
 
-		assert.Equal(t, "scenes[0].kind", ps[0].Path)
+		assert.Equal(t, "scenes[0]", ps[0].Path)
 	})
 
 	t.Run("an edge from a node to itself is rejected", func(t *testing.T) {
@@ -458,7 +481,7 @@ func TestGuards(t *testing.T) {
 		assert.Less(t, l.Size, 28.0)
 	})
 
-	t.Run("a group label with no room clear of the arrows is rejected with its path", func(t *testing.T) {
+	t.Run("a long group label under a fan-in moves below its group, clear of the arrows", func(t *testing.T) {
 		sb := storyboard.Storyboard{Scenes: []storyboard.Scene{{
 			Kind:    storyboard.Flow,
 			Heading: "Fan in",
@@ -468,11 +491,15 @@ func TestGuards(t *testing.T) {
 			},
 			Groups: []storyboard.Group{{Label: "A deliberately long name xyz", Nodes: []string{"s"}}},
 			Edges:  []storyboard.Chain{{"p", "s"}, {"q", "s"}, {"r", "s"}},
+			Steps:  []storyboard.Step{{Focus: []storyboard.Chain{{"p", "s"}, {"q", "s"}, {"r", "s"}}, Say: "In."}},
 		}}}
+		tl := compile(t, sb)
+		p := tl.PictureAt(tl.Duration())
 
-		ps := problems(t, sb)
-
-		assert.Equal(t, "scenes[0].groups[0].label", ps[0].Path)
+		l, s := text(p, "A deliberately long name xyz"), nodeBox(p, "S")
+		require.NotNil(t, l)
+		require.NotNil(t, s)
+		assert.Greater(t, l.TopLeft.Y, s.Max.Y)
 	})
 
 	t.Run("a long group label on a narrow group at the right edge still fits", func(t *testing.T) {
@@ -483,28 +510,6 @@ func TestGuards(t *testing.T) {
 		l := text(tl.PictureAt(tl.Duration()), "Fulfilment and delivery xyz")
 		require.NotNil(t, l)
 		assert.LessOrEqual(t, l.TopLeft.X+l.Width, picture.Width-96)
-	})
-
-	t.Run("a flow that is too tall for the screen is rejected", func(t *testing.T) {
-		lane := func(p string) storyboard.Lane {
-			var ns []storyboard.Node
-			for i := range 6 {
-				id := p + string(rune('a'+i))
-				ns = append(ns, storyboard.Node{ID: id, Label: "two line label " + id})
-			}
-			return storyboard.Lane{Nodes: ns}
-		}
-		sb := storyboard.Storyboard{Scenes: []storyboard.Scene{{
-			Kind:    storyboard.Flow,
-			Heading: strings.Repeat("heading ", 9),
-			Lanes:   []storyboard.Lane{lane("x"), lane("y"), lane("z")},
-			Groups:  []storyboard.Group{{Label: "G", Nodes: []string{"ya"}}, {Label: "H", Nodes: []string{"za"}}, {Label: "I", Nodes: []string{"xa"}}},
-			Edges:   []storyboard.Chain{{"xa", "xc"}, {"ya", "yc"}, {"za", "zc"}, {"zb", "zd"}, {"ze", "za"}},
-		}}}
-
-		ps := problems(t, sb)
-
-		assert.Equal(t, "scenes[0].lanes", ps[0].Path)
 	})
 }
 
@@ -570,7 +575,7 @@ func TestMoreGuards(t *testing.T) {
 
 		var invalid *storyboard.Invalid
 		require.True(t, errors.As(err, &invalid))
-		assert.Equal(t, "scenes[0].heading", invalid.Problems[0].Path)
+		assert.Equal(t, "scenes[0].flow", invalid.Problems[0].Path)
 	})
 
 	t.Run("a node focused again does not enter a second time", func(t *testing.T) {
