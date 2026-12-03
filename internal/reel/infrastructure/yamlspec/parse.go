@@ -1,10 +1,8 @@
 package yamlspec
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"slices"
 	"sort"
 	"strconv"
@@ -12,7 +10,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"go.yaml.in/yaml/v3"
+	"github.com/goccy/go-yaml/ast"
+	"github.com/goccy/go-yaml/lexer"
+	"github.com/goccy/go-yaml/parser"
+	"github.com/goccy/go-yaml/token"
 
 	"github.com/pascalallen/reel/internal/reel/domain/storyboard"
 )
@@ -20,6 +21,11 @@ import (
 const (
 	maxProblems = 100
 	maxQuoted   = 40
+	maxSyntax   = 200
+	maxNesting  = 1000
+	maxKeys     = 10000
+	byteOrder   = "\ufeff"
+	oneDocument = `a storyboard is one YAML document; remove everything after the first "---"`
 )
 
 var (
@@ -56,37 +62,62 @@ func quote(s string) string {
 	return strconv.Quote(s)
 }
 
-func place(n *yaml.Node) location {
-	if n == nil || n.Line < 1 {
-		return location{1, 1}
+func at(tk *token.Token) location {
+	if tk == nil || tk.Position == nil || tk.Position.Line < 1 {
+		return location{}
 	}
-	return location{n.Line, max(n.Column, 1)}
+	return location{tk.Position.Line, max(tk.Position.Column, 1)}
+}
+
+func place(n ast.Node) location {
+	switch n := n.(type) {
+	case nil:
+		return location{}
+	case *ast.MappingNode:
+		if !n.IsFlowStyle && len(n.Values) > 0 {
+			return place(n.Values[0])
+		}
+	case *ast.MappingValueNode:
+		return place(n.Key)
+	}
+	return at(n.GetToken())
 }
 
 func parse(data []byte) (storyboard.Storyboard, error) {
-	dec := yaml.NewDecoder(bytes.NewReader(data))
-	var doc yaml.Node
-	if err := dec.Decode(&doc); err != nil {
-		if errors.Is(err, io.EOF) {
-			return storyboard.Storyboard{}, emptyFile()
-		}
-		return storyboard.Storyboard{}, finish([]storyboard.Problem{syntaxProblem(data, err)})
+	src := strings.TrimPrefix(string(data), byteOrder)
+	if loc, message, bad := unreadable(src); bad {
+		return storyboard.Storyboard{}, problemAt(loc, message)
 	}
-	var next yaml.Node
-	if err := dec.Decode(&next); !errors.Is(err, io.EOF) {
-		at := place(&next)
-		if err != nil {
-			at = locateSyntax(data, err)
+	tokens := lexer.Tokenize(src)
+	if tk := tokens.InvalidToken(); tk == nil {
+		if tk := tooDeep(tokens); tk != nil {
+			return storyboard.Storyboard{}, problemAt(at(tk), fmt.Sprintf("the YAML nests more than %d levels deep; a storyboard needs only a few", maxNesting))
 		}
-		return storyboard.Storyboard{}, single(`a storyboard is one YAML document; remove everything after the first "---"`, at.line, at.column)
+		if tk := tooManyKeys(tokens); tk != nil {
+			return storyboard.Storyboard{}, problemAt(at(tk), fmt.Sprintf("a mapping has more than %d keys; a storyboard needs far fewer", maxKeys))
+		}
+		if tk := secondDocument(tokens); tk != nil {
+			return storyboard.Storyboard{}, problemAt(at(tk), oneDocument)
+		}
 	}
-	if len(doc.Content) == 0 || isNull(doc.Content[0]) {
+	file, err := parser.Parse(tokens, 0, parser.AllowDuplicateMapKey())
+	if err != nil {
+		return storyboard.Storyboard{}, finish([]storyboard.Problem{syntaxProblem(err)})
+	}
+	docs := slices.DeleteFunc(file.Docs, func(doc *ast.DocumentNode) bool {
+		_, directive := doc.Body.(*ast.DirectiveNode)
+		return directive
+	})
+	if len(docs) > 1 {
+		return storyboard.Storyboard{}, problemAt(place(docs[1].Body), oneDocument)
+	}
+	if len(docs) == 0 || docs[0].Body == nil || isNull(docs[0].Body) {
 		return storyboard.Storyboard{}, emptyFile()
 	}
-	root := doc.Content[0]
+	root := docs[0].Body
 
 	d := &decoder{positions: map[string]location{}}
-	d.rejectAnchors(root)
+	d.rejectUnsupported(root)
 	if len(d.problems) > 0 {
 		return storyboard.Storyboard{}, finish(d.problems)
 	}
@@ -94,7 +125,7 @@ func parse(data []byte) (storyboard.Storyboard, error) {
 	if len(d.problems) > 0 {
 		return storyboard.Storyboard{}, finish(d.problems)
 	}
-	err := sb.Validate()
+	err = sb.Validate()
 	if err == nil {
 		return sb, nil
 	}
@@ -105,11 +136,176 @@ func parse(data []byte) (storyboard.Storyboard, error) {
 	rootAt := place(root)
 	problems := make([]storyboard.Problem, 0, len(invalid.Problems))
 	for _, p := range invalid.Problems {
-		at := d.locate(p.Path, rootAt)
-		p.Line, p.Column = at.line, at.column
+		loc := d.locate(p.Path, rootAt)
+		p.Line, p.Column = loc.line, loc.column
 		problems = append(problems, p)
 	}
 	return storyboard.Storyboard{}, finish(problems)
+}
+
+func unreadable(src string) (location, string, bool) {
+	line, column := 1, 1
+	for i := 0; i < len(src); {
+		r, size := utf8.DecodeRuneInString(src[i:])
+		switch {
+		case r == utf8.RuneError && size <= 1:
+			return location{line, column}, "the file is not UTF-8 text; save it as UTF-8", true
+		case !printable(r):
+			return location{line, column}, fmt.Sprintf("the file holds the control character %U; remove it", r), true
+		}
+		i += size
+		column++
+		if r == '\n' {
+			line, column = line+1, 1
+		}
+	}
+	return location{}, "", false
+}
+
+func printable(r rune) bool {
+	switch {
+	case r == '\t' || r == '\n' || r == '\r' || r == 0x85:
+		return true
+	case r >= 0x20 && r <= 0x7e:
+		return true
+	case r >= 0xa0 && r <= 0xd7ff, r >= 0xe000 && r <= 0xfffd, r >= 0x10000 && r <= 0x10ffff:
+		return true
+	}
+	return false
+}
+
+func tooDeep(tokens token.Tokens) *token.Token {
+	flow, line, onLine := 0, 0, 0
+	for _, tk := range tokens {
+		switch tk.Type {
+		case token.SequenceStartType, token.MappingStartType:
+			flow++
+			if flow > maxNesting {
+				return tk
+			}
+		case token.SequenceEndType, token.MappingEndType:
+			flow = max(flow-1, 0)
+		case token.SequenceEntryType, token.MappingKeyType, token.MappingValueType:
+			if flow > 0 || tk.Position == nil {
+				continue
+			}
+			if tk.Position.Line != line {
+				line, onLine = tk.Position.Line, 0
+			}
+			onLine++
+			if onLine > maxNesting {
+				return tk
+			}
+		}
+	}
+	return nil
+}
+
+type keyRun struct {
+	column int
+	keys   int
+}
+
+func tooManyKeys(tokens token.Tokens) *token.Token {
+	flow, line := 0, 0
+	var runs []keyRun
+	end := func(column int) {
+		for len(runs) > 0 && runs[len(runs)-1].column > column {
+			runs = runs[:len(runs)-1]
+		}
+	}
+	for _, tk := range tokens {
+		switch tk.Type {
+		case token.SequenceStartType, token.MappingStartType:
+			flow++
+			continue
+		case token.SequenceEndType, token.MappingEndType:
+			flow = max(flow-1, 0)
+			continue
+		case token.CommentType:
+			continue
+		}
+		if flow > 0 || tk.Position == nil {
+			continue
+		}
+		if tk.Position.Line != line {
+			line = tk.Position.Line
+			end(tk.Position.Column)
+		}
+		if tk.Type != token.MappingValueType {
+			continue
+		}
+		column := tk.Position.Column
+		if tk.Prev != nil && tk.Prev.Position != nil {
+			column = tk.Prev.Position.Column
+		}
+		end(column)
+		if len(runs) == 0 || runs[len(runs)-1].column != column {
+			runs = append(runs, keyRun{column: column})
+		}
+		runs[len(runs)-1].keys++
+		if runs[len(runs)-1].keys > maxKeys {
+			return tk
+		}
+	}
+	return nil
+}
+
+func secondDocument(tokens token.Tokens) *token.Token {
+	content := false
+	directiveLine := 0
+	for _, tk := range tokens {
+		if tk.Type == token.DirectiveType && tk.Position != nil {
+			directiveLine = tk.Position.Line
+		}
+		if directiveLine > 0 && tk.Position != nil && tk.Position.Line == directiveLine {
+			continue
+		}
+		switch tk.Type {
+		case token.CommentType, token.DocumentEndType:
+		case token.DocumentHeaderType:
+			if content {
+				return tk
+			}
+		default:
+			content = true
+		}
+	}
+	return nil
+}
+
+func syntaxProblem(err error) storyboard.Problem {
+	var msg string
+	var loc location
+	var tk *token.Token
+	var located interface {
+		GetMessage() string
+		GetToken() *token.Token
+	}
+	if errors.As(err, &located) {
+		msg = located.GetMessage()
+		tk = located.GetToken()
+		loc = at(tk)
+	} else {
+		msg = err.Error()
+	}
+	if utf8.RuneCountInString(msg) > maxSyntax {
+		msg = string([]rune(msg)[:maxSyntax]) + "…"
+	}
+	msg = "the YAML cannot be read: " + msg
+	if tk != nil && tabIndent(tk.Value) {
+		msg += "; indent with spaces, YAML does not allow tabs"
+	}
+	return storyboard.Problem{Message: msg, Line: loc.line, Column: loc.column}
+}
+
+func tabIndent(value string) bool {
+	lastLine := value[strings.LastIndexByte(value, '\n')+1:]
+	return strings.HasPrefix(strings.TrimLeft(lastLine, " "), "\t")
+}
+
+func problemAt(loc location, message string) error {
+	return &storyboard.Invalid{Problems: []storyboard.Problem{{Message: message, Line: loc.line, Column: loc.column}}}
 }
 
 func emptyFile() error {
@@ -135,28 +331,42 @@ func finish(problems []storyboard.Problem) error {
 	return &storyboard.Invalid{Problems: problems}
 }
 
-func (d *decoder) rejectAnchors(root *yaml.Node) {
-	stack := []*yaml.Node{root}
+func (d *decoder) rejectUnsupported(root ast.Node) {
+	stack := []ast.Node{root}
 	for len(stack) > 0 {
 		n := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		switch {
-		case n.Kind == yaml.AliasNode:
+		switch n := n.(type) {
+		case *ast.AliasNode:
 			d.report("", n, "anchors and aliases are not allowed; write the value out")
-			continue
-		case n.Anchor != "":
+		case *ast.AnchorNode:
 			d.report("", n, "anchors and aliases are not allowed; write the value out")
+			stack = append(stack, n.Value)
+		case *ast.TagNode:
+			d.report("", n, "tags such as %s are not allowed; write the value out", quote(n.Start.Value))
+			stack = append(stack, n.Value)
+		case *ast.MappingKeyNode:
+			stack = append(stack, n.Value)
+		case *ast.MappingNode:
+			for i := len(n.Values) - 1; i >= 0; i-- {
+				stack = append(stack, n.Values[i])
+			}
+		case *ast.MappingValueNode:
+			stack = append(stack, n.Value, n.Key)
+		case *ast.SequenceNode:
+			for i := len(n.Values) - 1; i >= 0; i-- {
+				stack = append(stack, n.Values[i])
+			}
 		}
-		stack = append(stack, n.Content...)
 	}
 }
 
-func (d *decoder) report(path string, n *yaml.Node, format string, args ...any) {
-	at := place(n)
-	d.problems = append(d.problems, storyboard.Problem{Path: path, Message: fmt.Sprintf(format, args...), Line: at.line, Column: at.column})
+func (d *decoder) report(path string, n ast.Node, format string, args ...any) {
+	loc := place(n)
+	d.problems = append(d.problems, storyboard.Problem{Path: path, Message: fmt.Sprintf(format, args...), Line: loc.line, Column: loc.column})
 }
 
-func (d *decoder) mark(path string, n *yaml.Node) {
+func (d *decoder) mark(path string, n ast.Node) {
 	if _, taken := d.positions[path]; !taken {
 		d.positions[path] = place(n)
 	}
@@ -164,8 +374,8 @@ func (d *decoder) mark(path string, n *yaml.Node) {
 
 func (d *decoder) locate(path string, root location) location {
 	for {
-		if at, ok := d.positions[path]; ok {
-			return at
+		if loc, ok := d.positions[path]; ok {
+			return loc
 		}
 		if path == "" {
 			return root
@@ -192,86 +402,117 @@ func join(path string, name string) string {
 	return path + "." + name
 }
 
-func isNull(n *yaml.Node) bool {
-	return n.Kind == yaml.ScalarNode && n.Tag == "!!null"
+func isNull(n ast.Node) bool {
+	return n == nil || n.Type() == ast.NullType
 }
 
-func describe(n *yaml.Node) string {
-	switch {
-	case isNull(n):
+func scalar(n ast.Node) (string, bool) {
+	switch n := n.(type) {
+	case *ast.StringNode:
+		return n.Value, true
+	case *ast.LiteralNode:
+		return n.Value.Value, true
+	case *ast.IntegerNode, *ast.FloatNode, *ast.BoolNode, *ast.InfinityNode, *ast.NanNode, *ast.MergeKeyNode:
+		return n.GetToken().Value, true
+	}
+	return "", false
+}
+
+func describe(n ast.Node) string {
+	if isNull(n) {
 		return "empty"
-	case n.Kind == yaml.ScalarNode:
+	}
+	if _, ok := scalar(n); ok {
 		return "text"
-	case n.Kind == yaml.SequenceNode:
+	}
+	switch n.(type) {
+	case *ast.SequenceNode:
 		return "a list"
-	case n.Kind == yaml.MappingNode:
+	case *ast.MappingNode, *ast.MappingKeyNode, *ast.MappingValueNode:
 		return "a mapping"
-	case n.Kind == yaml.AliasNode:
-		return "an alias"
 	}
 	return "something else"
 }
 
-func (d *decoder) wrongType(path string, n *yaml.Node, subject string, want string) {
+func pairs(n ast.Node) ([]*ast.MappingValueNode, bool) {
+	switch n := n.(type) {
+	case *ast.MappingNode:
+		return n.Values, true
+	case *ast.MappingValueNode:
+		return []*ast.MappingValueNode{n}, true
+	}
+	return nil, false
+}
+
+func (d *decoder) wrongType(path string, n ast.Node, subject string, want string) {
 	d.report(path, n, "%s should be %s, but it is %s", subject, want, describe(n))
 }
 
-func (d *decoder) text(path string, subject string, n *yaml.Node) string {
+func (d *decoder) text(path string, subject string, n ast.Node) string {
 	d.mark(path, n)
 	if isNull(n) {
 		return ""
 	}
-	if n.Kind != yaml.ScalarNode {
+	value, ok := scalar(n)
+	if !ok {
 		d.wrongType(path, n, subject, "text")
 		return ""
 	}
-	return n.Value
+	return value
 }
 
-func (d *decoder) list(path string, subject string, n *yaml.Node) []*yaml.Node {
+func (d *decoder) list(path string, subject string, n ast.Node) []ast.Node {
 	d.mark(path, n)
 	if isNull(n) {
 		return nil
 	}
-	if n.Kind != yaml.SequenceNode {
+	seq, ok := n.(*ast.SequenceNode)
+	if !ok {
 		d.wrongType(path, n, subject, "a list")
 		return nil
 	}
-	return n.Content
+	return seq.Values
 }
 
-func (d *decoder) fields(n *yaml.Node, path string, allowed []string) map[string]*yaml.Node {
-	out := map[string]*yaml.Node{}
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		key, value := n.Content[i], n.Content[i+1]
-		if key.Kind != yaml.ScalarNode {
-			d.wrongType(path, key, "a key", "text")
+func keyName(key ast.MapKeyNode) (string, bool) {
+	if isNull(key) {
+		return "", false
+	}
+	return scalar(key)
+}
+
+func (d *decoder) fields(entries []*ast.MappingValueNode, path string, allowed []string) map[string]ast.Node {
+	out := map[string]ast.Node{}
+	for _, entry := range entries {
+		name, ok := keyName(entry.Key)
+		if !ok {
+			d.wrongType(path, entry.Key, "a key", "text")
 			continue
 		}
-		name := key.Value
 		switch _, seen := out[name]; {
 		case !slices.Contains(allowed, name):
 			if guess, ok := storyboard.Suggest(name, allowed); ok {
-				d.report(join(path, name), key, "unknown key %s (did you mean %s?)", quote(name), quote(guess))
+				d.report(join(path, name), entry.Key, "unknown key %s (did you mean %s?)", quote(name), quote(guess))
 			} else {
-				d.report(join(path, name), key, "unknown key %s", quote(name))
+				d.report(join(path, name), entry.Key, "unknown key %s", quote(name))
 			}
 		case seen:
-			d.report(join(path, name), key, "%s is written twice", quote(name))
+			d.report(join(path, name), entry.Key, "%s is written twice", quote(name))
 		default:
-			out[name] = value
+			out[name] = entry.Value
 		}
 	}
 	return out
 }
 
-func (d *decoder) storyboard(root *yaml.Node) storyboard.Storyboard {
+func (d *decoder) storyboard(root ast.Node) storyboard.Storyboard {
 	var sb storyboard.Storyboard
-	if root.Kind != yaml.MappingNode {
+	entries, ok := pairs(root)
+	if !ok {
 		d.wrongType("", root, "the storyboard", "a mapping with video, theme and scenes")
 		return sb
 	}
-	f := d.fields(root, "", []string{"video", "theme", "scenes"})
+	f := d.fields(entries, "", []string{"video", "theme", "scenes"})
 	if v, ok := f["video"]; ok {
 		sb.Video = d.text("video", `"video"`, v)
 	}
@@ -294,18 +535,18 @@ func joinNames(names []string) string {
 	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
-func (d *decoder) scene(path string, n *yaml.Node) storyboard.Scene {
+func (d *decoder) scene(path string, n ast.Node) storyboard.Scene {
 	d.mark(path, n)
 	var sc storyboard.Scene
-	if n.Kind != yaml.MappingNode {
+	entries, ok := pairs(n)
+	if !ok {
 		d.wrongType(path, n, "a scene", "a mapping")
 		return sc
 	}
 	var present []string
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		key := n.Content[i]
-		if key.Kind == yaml.ScalarNode && slices.Contains(kindKeys, key.Value) && !slices.Contains(present, key.Value) {
-			present = append(present, key.Value)
+	for _, entry := range entries {
+		if name, ok := keyName(entry.Key); ok && slices.Contains(kindKeys, name) && !slices.Contains(present, name) {
+			present = append(present, name)
 		}
 	}
 	allowed := sceneKeys
@@ -321,7 +562,7 @@ func (d *decoder) scene(path string, n *yaml.Node) storyboard.Scene {
 		}
 		d.report(path, n, "a scene needs exactly one of title, flow, points or outro; this one has %s", has)
 	}
-	f := d.fields(n, path, allowed)
+	f := d.fields(entries, path, allowed)
 	if kindKey != "" {
 		sc.Heading = d.text(path+"."+kindKey, `"`+kindKey+`"`, f[kindKey])
 	}
@@ -360,46 +601,53 @@ func parseChain(s string) storyboard.Chain {
 	return chain
 }
 
-func (d *decoder) lanes(path string, n *yaml.Node) []storyboard.Lane {
+func (d *decoder) lanes(path string, n ast.Node) []storyboard.Lane {
 	var lanes []storyboard.Lane
 	for li, laneNode := range d.list(path, `"lanes"`, n) {
 		lanePath := fmt.Sprintf("%s[%d]", path, li)
 		d.mark(lanePath, laneNode)
 		var lane storyboard.Lane
-		if laneNode.Kind != yaml.SequenceNode {
+		seq, ok := laneNode.(*ast.SequenceNode)
+		if !ok {
 			d.wrongType(lanePath, laneNode, "a lane", "a list of nodes written id: Label")
 			lanes = append(lanes, lane)
 			continue
 		}
-		for ni, entry := range laneNode.Content {
+		for ni, entry := range seq.Values {
 			indexPath := fmt.Sprintf("%s[%d]", lanePath, ni)
 			d.mark(indexPath, entry)
-			if entry.Kind != yaml.MappingNode || len(entry.Content) != 2 || entry.Content[0].Kind != yaml.ScalarNode {
+			entries, ok := pairs(entry)
+			if !ok || len(entries) != 1 {
 				d.report(indexPath, entry, "a node is written id: Label, as in cart: Cart")
 				continue
 			}
-			key, value := entry.Content[0], entry.Content[1]
-			idPath := lanePath + "." + key.Value
-			d.mark(idPath, key)
-			lane.Nodes = append(lane.Nodes, storyboard.Node{ID: key.Value, Label: d.text(idPath, "a node label", value)})
+			id, ok := keyName(entries[0].Key)
+			if !ok {
+				d.report(indexPath, entry, "a node is written id: Label, as in cart: Cart")
+				continue
+			}
+			idPath := lanePath + "." + id
+			d.mark(idPath, entries[0].Key)
+			lane.Nodes = append(lane.Nodes, storyboard.Node{ID: id, Label: d.text(idPath, "a node label", entries[0].Value)})
 		}
 		lanes = append(lanes, lane)
 	}
 	return lanes
 }
 
-func (d *decoder) groups(path string, n *yaml.Node) []storyboard.Group {
+func (d *decoder) groups(path string, n ast.Node) []storyboard.Group {
 	var groups []storyboard.Group
 	for gi, entry := range d.list(path, `"groups"`, n) {
 		groupPath := fmt.Sprintf("%s[%d]", path, gi)
 		d.mark(groupPath, entry)
 		var g storyboard.Group
-		if entry.Kind != yaml.MappingNode {
+		entries, ok := pairs(entry)
+		if !ok {
 			d.wrongType(groupPath, entry, "a group", "a mapping with label and nodes")
 			groups = append(groups, g)
 			continue
 		}
-		f := d.fields(entry, groupPath, []string{"label", "nodes"})
+		f := d.fields(entries, groupPath, []string{"label", "nodes"})
 		if v, ok := f["label"]; ok {
 			g.Label = d.text(groupPath+".label", `"label"`, v)
 		}
@@ -413,18 +661,19 @@ func (d *decoder) groups(path string, n *yaml.Node) []storyboard.Group {
 	return groups
 }
 
-func (d *decoder) steps(path string, n *yaml.Node) []storyboard.Step {
+func (d *decoder) steps(path string, n ast.Node) []storyboard.Step {
 	var steps []storyboard.Step
 	for si, entry := range d.list(path, `"steps"`, n) {
 		stepPath := fmt.Sprintf("%s[%d]", path, si)
 		d.mark(stepPath, entry)
 		var st storyboard.Step
-		if entry.Kind != yaml.MappingNode {
+		entries, ok := pairs(entry)
+		if !ok {
 			d.wrongType(stepPath, entry, "a step", "a mapping with focus, say and hold")
 			steps = append(steps, st)
 			continue
 		}
-		f := d.fields(entry, stepPath, []string{"focus", "say", "hold"})
+		f := d.fields(entries, stepPath, []string{"focus", "say", "hold"})
 		if v, ok := f["focus"]; ok {
 			st.Focus = d.focus(stepPath+".focus", v)
 		}
@@ -439,11 +688,11 @@ func (d *decoder) steps(path string, n *yaml.Node) []storyboard.Step {
 	return steps
 }
 
-func (d *decoder) focus(path string, n *yaml.Node) []storyboard.Chain {
-	if n.Kind == yaml.ScalarNode && !isNull(n) {
+func (d *decoder) focus(path string, n ast.Node) []storyboard.Chain {
+	if value, ok := scalar(n); ok {
 		d.mark(path, n)
 		d.mark(path+"[0]", n)
-		return []storyboard.Chain{parseChain(n.Value)}
+		return []storyboard.Chain{parseChain(value)}
 	}
 	var chains []storyboard.Chain
 	for i, e := range d.list(path, `"focus"`, n) {
@@ -452,18 +701,19 @@ func (d *decoder) focus(path string, n *yaml.Node) []storyboard.Chain {
 	return chains
 }
 
-func (d *decoder) hold(path string, n *yaml.Node) time.Duration {
+func (d *decoder) hold(path string, n ast.Node) time.Duration {
 	d.mark(path, n)
 	if isNull(n) {
 		return 0
 	}
-	if n.Kind != yaml.ScalarNode {
+	value, ok := scalar(n)
+	if !ok {
 		d.wrongType(path, n, `"hold"`, "a duration such as 2s")
 		return 0
 	}
-	hold, err := time.ParseDuration(n.Value)
+	hold, err := time.ParseDuration(value)
 	if err != nil {
-		d.report(path, n, "the hold %s is not a duration; write it as 2s or 1500ms", quote(n.Value))
+		d.report(path, n, "the hold %s is not a duration; write it as 2s or 1500ms", quote(value))
 		return 0
 	}
 	return hold

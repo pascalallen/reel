@@ -1,0 +1,7 @@
+video: x
+? [a, b]
+: c
+scenes:
+  - flow: f
+    lanes:
+      - [{[x]: X}]

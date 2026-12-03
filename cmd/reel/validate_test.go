@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/pascalallen/reel/internal/reel/domain/storyboard"
 )
 
 const validStoryboard = `video: How an order is placed
@@ -88,6 +90,17 @@ func TestValidate(t *testing.T) {
 
 		assert.Equal(t, 1, code)
 		assert.Equal(t, path+":1:8: the theme is \"dark\"; use \"ink\" or \"paper\"\n"+path+":2:8: the video needs a title\n", stderr.String())
+	})
+
+	t.Run("a problem without a position is printed with the file alone, never at a made-up line", func(t *testing.T) {
+		var stderr bytes.Buffer
+
+		printProblems(&stderr, "order.yaml", []storyboard.Problem{
+			{Message: "the YAML cannot be read", Line: 0, Column: 0},
+			{Message: "the video needs a title", Line: 2, Column: 8},
+		})
+
+		assert.Equal(t, "order.yaml: the YAML cannot be read\norder.yaml:2:8: the video needs a title\n", stderr.String())
 	})
 
 	t.Run("a missing file exits one with a plain message", func(t *testing.T) {

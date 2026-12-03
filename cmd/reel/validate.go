@@ -36,9 +36,7 @@ func runValidate(ctx context.Context, args []string, stdout io.Writer, stderr io
 	var invalid *storyboard.Invalid
 	switch {
 	case errors.As(err, &invalid):
-		for _, p := range invalid.Problems {
-			fmt.Fprintf(stderr, "%s:%d:%d: %s\n", file, p.Line, p.Column, p.Message)
-		}
+		printProblems(stderr, file, invalid.Problems)
 		return 1
 	case err != nil:
 		fmt.Fprintf(stderr, "reel: %v\n", err)
@@ -50,4 +48,14 @@ func runValidate(ctx context.Context, args []string, stdout io.Writer, stderr io
 	}
 	fmt.Fprintf(stdout, "%s: valid, %d %s\n", file, len(sb.Scenes), noun)
 	return 0
+}
+
+func printProblems(w io.Writer, file string, problems []storyboard.Problem) {
+	for _, p := range problems {
+		if p.Line > 0 {
+			fmt.Fprintf(w, "%s:%d:%d: %s\n", file, p.Line, p.Column, p.Message)
+		} else {
+			fmt.Fprintf(w, "%s: %s\n", file, p.Message)
+		}
+	}
 }

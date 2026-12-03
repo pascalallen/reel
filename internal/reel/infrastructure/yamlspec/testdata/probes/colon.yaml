@@ -1,0 +1,9 @@
+video: Orders: the path # with a comment
+scenes:
+  - flow: a > b #1
+    lanes:
+      - [a: "A: start", b: B # hash]
+    edges: [a>b]
+    steps:
+      - focus: a>b
+        say: A goes to B: really

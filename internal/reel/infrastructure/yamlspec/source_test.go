@@ -654,13 +654,13 @@ func TestSourceInput(t *testing.T) {
 		assert.Contains(t, p.Message, "indent with spaces")
 	})
 
-	t.Run("malformed yaml is reported with the line of the error", func(t *testing.T) {
+	t.Run("malformed yaml is reported at the value the parser cannot read as a key", func(t *testing.T) {
 		doc := "video: v\nscenes: a\n  more: x\n"
 
 		_, problems := load(t, doc)
 
 		p := only(t, problems)
-		assert.Equal(t, 3, p.Line)
+		assert.Equal(t, [2]int{2, 9}, [2]int{p.Line, p.Column})
 		assert.Contains(t, p.Message, "the YAML cannot be read")
 	})
 
@@ -682,8 +682,7 @@ func TestSourceInput(t *testing.T) {
 
 		p := only(t, problems)
 		assert.Equal(t, `a storyboard is one YAML document; remove everything after the first "---"`, p.Message)
-		line, _ := locate(t, doc, "video: second")
-		assert.GreaterOrEqual(t, p.Line, line-1)
+		assertAt(t, doc, "---\nvideo: second", p)
 	})
 
 	t.Run("a root that is a list is reported", func(t *testing.T) {
@@ -693,7 +692,7 @@ func TestSourceInput(t *testing.T) {
 		assert.Equal(t, "the storyboard should be a mapping with video, theme and scenes, but it is a list", p.Message)
 	})
 
-	t.Run("a syntax error is reported at the line and column of the mistake, far from the top", func(t *testing.T) {
+	t.Run("a syntax error is reported at the line and column the parser gives, far from the top", func(t *testing.T) {
 		flowSpan := "  - flow: Spanning\n    lanes:\n      - [a: A,\n         b: B]\n    edges: [a>b]\n    steps:\n      - focus: a>b\n        say: Fine.\n      - focus: a\n        say: Also fine.\n"
 		cases := []struct {
 			name    string
@@ -702,18 +701,18 @@ func TestSourceInput(t *testing.T) {
 			column  int
 			message string
 		}{
-			{"a line indented one space short", "  - flow: Bad\n    lanes: [[a: A]]\n    steps:\n      - focus: a\n       say: Short.\n", 5, 8, "did not find expected '-' indicator"},
+			{"a line indented one space short", "  - flow: Bad\n    lanes: [[a: A]]\n    steps:\n      - focus: a\n       say: Short.\n", 5, 8, "the YAML cannot be read"},
 			{"a tab in the indentation", "  - flow: Bad\n    lanes: [[a: A]]\n    steps:\n\t- focus: a\n", 4, 1, "indent with spaces"},
 			{"a tab after spaces", "  - flow: Bad\n    lanes: [[a: A]]\n    steps:\n  \t- focus: a\n", 4, 3, "indent with spaces"},
-			{"an unclosed square bracket", "  - flow: Bad\n    lanes:\n      - [a: A, b: B # note ]\n    edges: [a>b]\n", 3, 9, "did not find expected ',' or ']'"},
-			{"an unclosed square bracket at the end of the line", "  - flow: Bad\n    edges: [a>b\n    steps: []\n", 2, 12, "did not find expected ',' or ']'"},
-			{"an unclosed curly bracket", "  - flow: Bad\n    groups:\n      - {label: G, nodes: [a]\n    steps: []\n", 3, 9, "did not find expected ',' or '}'"},
-			{"an unclosed double quote", "  - flow: Bad\n    steps:\n      - say: \"never closed\n        focus: a\n", 3, 14, "found unexpected end of stream"},
-			{"an unclosed single quote after a dash", "  - points: Bad\n    items:\n      - 'never closed\n", 3, 9, "found unexpected end of stream"},
-			{"a quote right after an opening bracket", "  - flow: Bad\n    edges: [\"a>b\n", 2, 13, "found unexpected end of stream"},
-			{"a second colon in a plain value", "  - flow: Bad\n    steps:\n      - say: The order: placed\n", 3, 23, "mapping values are not allowed in this context"},
-			{"a colon after a key that already has a value", "  - flow: Bad: worse\n", 1, 14, "mapping values are not allowed in this context"},
-			{"a list item followed by a key", "  - flow: Bad\n    lanes: [[a: A]]\n  - note\n    edges: []\n", 4, 10, "mapping values are not allowed in this context"},
+			{"an unclosed square bracket, at the first token that cannot continue the list", "  - flow: Bad\n    lanes:\n      - [a: A, b: B # note ]\n    edges: [a>b]\n", 4, 5, "the YAML cannot be read"},
+			{"an unclosed square bracket at the end of the line, at the next line", "  - flow: Bad\n    edges: [a>b\n    steps: []\n", 3, 5, "the YAML cannot be read"},
+			{"an unclosed curly bracket, at the first token that cannot continue the mapping", "  - flow: Bad\n    groups:\n      - {label: G, nodes: [a]\n    steps: []\n", 4, 5, "the YAML cannot be read"},
+			{"an unclosed double quote", "  - flow: Bad\n    steps:\n      - say: \"never closed\n        focus: a\n", 3, 14, "the YAML cannot be read"},
+			{"an unclosed single quote after a dash", "  - points: Bad\n    items:\n      - 'never closed\n", 3, 9, "the YAML cannot be read"},
+			{"a quote right after an opening bracket", "  - flow: Bad\n    edges: [\"a>b\n", 2, 13, "the YAML cannot be read"},
+			{"a second colon in a plain value, at the value that cannot be a key", "  - flow: Bad\n    steps:\n      - say: The order: placed\n", 3, 14, "the YAML cannot be read"},
+			{"a colon after a key that already has a value, at that value", "  - flow: Bad: worse\n", 1, 11, "the YAML cannot be read"},
+			{"a list item followed by a key, at the item", "  - flow: Bad\n    lanes: [[a: A]]\n  - note\n    edges: []\n", 3, 5, "the YAML cannot be read"},
 		}
 		head := strings.TrimSuffix(exampleYAML, "\n") + "\n" + flowSpan
 		headLines := strings.Count(head, "\n")
@@ -732,17 +731,17 @@ func TestSourceInput(t *testing.T) {
 		_, problems := load(t, doc)
 
 		p := only(t, problems)
-		assert.Equal(t, [2]int{7, 12}, [2]int{p.Line, p.Column})
+		assert.Equal(t, [2]int{8, 5}, [2]int{p.Line, p.Column})
 	})
 
-	t.Run("a syntax error in a document of a thousand lines is found without trying every line", func(t *testing.T) {
+	t.Run("a syntax error in a document of a thousand lines is found quickly", func(t *testing.T) {
 		doc := "video: v\nscenes:\n" + strings.Repeat("  - outro: x\n", 1500) + "  - flow: B\n    edges: [a>b\n    steps: []\n"
 
 		start := time.Now()
 		_, problems := load(t, doc)
 
 		p := only(t, problems)
-		assert.Equal(t, [2]int{1504, 12}, [2]int{p.Line, p.Column})
+		assert.Equal(t, [2]int{1505, 5}, [2]int{p.Line, p.Column})
 		assert.Less(t, time.Since(start), slowdown*time.Second)
 	})
 
@@ -758,14 +757,14 @@ func TestSourceInput(t *testing.T) {
 		assert.Less(t, time.Since(start), 2*slowdown*time.Second)
 	})
 
-	t.Run("a second document with a syntax error is reported at its own line", func(t *testing.T) {
+	t.Run("a second document with a syntax error is refused at its marker", func(t *testing.T) {
 		doc := exampleYAML + "---\nvideo: [a\nscenes: []\nmore: x\nmore2: y\n"
 
 		_, problems := load(t, doc)
 
 		p := only(t, problems)
 		assert.Equal(t, `a storyboard is one YAML document; remove everything after the first "---"`, p.Message)
-		assert.Equal(t, [2]int{strings.Count(exampleYAML, "\n") + 2, 8}, [2]int{p.Line, p.Column})
+		assert.Equal(t, [2]int{strings.Count(exampleYAML, "\n") + 1, 1}, [2]int{p.Line, p.Column})
 	})
 
 	t.Run("a very deeply nested document is an error, not a stack overflow", func(t *testing.T) {
@@ -802,7 +801,7 @@ func TestSourceInput(t *testing.T) {
 	})
 
 	t.Run("more than a hundred problems are cut off with a count", func(t *testing.T) {
-		scene := "  - flow: f\n    lanes:\n      - [a: , b: , c: , d: , e: , f: ]\n      - [g: , h: , i: , j: , k: , l: ]\n      - [m: , n: , o: , p: , q: , r: ]\n"
+		scene := "  - flow: f\n    lanes:\n      - [a: '', b: '', c: '', d: '', e: '', f: '']\n      - [g: '', h: '', i: '', j: '', k: '', l: '']\n      - [m: '', n: '', o: '', p: '', q: '', r: '']\n"
 		doc := "video: v\nscenes:\n" + strings.Repeat(scene, 12)
 
 		_, problems := load(t, doc)

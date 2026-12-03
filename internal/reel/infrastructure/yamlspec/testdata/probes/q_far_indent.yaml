@@ -1,0 +1,42 @@
+video: How an order is placed
+theme: ink            # optional; ink (default) or paper
+scenes:
+  - title: Place an order in three steps
+    note: From the cart to the warehouse.
+  - flow: From cart to warehouse
+    lanes:
+      - [cart: Cart, checkout: Checkout, payment: Payment]
+      - [orders: Order service, stock: Stock, ship: Shipping]
+    groups:
+      - {label: Fulfilment, nodes: [stock, ship]}
+    edges: [cart>checkout>payment, payment>orders, orders>stock>ship]
+    steps:
+      - focus: [cart>checkout]
+        say: The shopper checks out the cart.
+      - focus: [checkout>payment, payment>orders]
+        say: Payment is taken, then the order is recorded.
+        hold: 2s
+      - focus: [orders>stock>ship]
+        say: Stock is reserved and the parcel ships.
+  - points: What to remember
+    items:
+      - Payment comes before the order exists.
+      - Stock is reserved, never assumed.
+  - outro: That is the whole path.
+    note: Read the code next.
+  - flow: Second flow
+    lanes:
+      - [a: A, b: B]
+    edges: [a>b]
+    steps:
+      - focus: a>b
+        say: Fine.
+      - focus: a
+        say: Also fine.
+  - flow: Third flow
+    lanes:
+      - [c: C, d: D]
+    edges: [c>d]
+    steps:
+      - focus: c>d
+       say: Bad indent here on line 41.

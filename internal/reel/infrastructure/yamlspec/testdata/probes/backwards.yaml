@@ -1,0 +1,9 @@
+video: x
+scenes:
+  - flow: f
+    lanes:
+      - [a: A, b: B]
+    edges: [a>b]
+    steps:
+      - focus: b>a
+        say: s

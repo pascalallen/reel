@@ -1,0 +1,10 @@
+video: v
+scenes:
+  - flow: [f]
+    lanes: [a, b]
+    groups: x
+    edges: {a: b}
+    steps: [x, {focus: {a: b}, say: [s], hold: 2}]
+  - points: p
+    items: {a: b}
+  - 3
