@@ -1,0 +1,32 @@
+video: How reel works
+theme: ink
+scenes:
+  - title: From a YAML file to a video
+    note: What reel does with your storyboard, step by step
+  - flow: One storyboard, one video
+    lanes:
+      - [storyboard: Storyboard, validate: Validate, timeline: Timeline, soundtrack: Soundtrack]
+      - [picture: Picture, frame: Frame, encoder: ffmpeg, video: MP4 or GIF]
+    groups:
+      - label: Pure and deterministic
+        nodes: [validate, timeline]
+    edges:
+      - storyboard>validate>timeline>soundtrack
+      - timeline>picture>frame>encoder>video
+      - soundtrack>encoder
+    steps:
+      - focus: [storyboard>validate]
+        say: You write a Storyboard; reel checks every key.
+      - focus: [validate>timeline]
+        say: It is laid out and timed once, into a Timeline.
+      - focus: [timeline>picture>frame]
+        say: Each instant becomes a Picture, drawn as a Frame.
+      - focus: [timeline>soundtrack>encoder, frame>encoder>video]
+        say: ffmpeg encodes the Frames with a generated Soundtrack.
+  - points: Three things to remember
+    items:
+      - Run reel validate after every edit.
+      - Check every Scene with reel still --each.
+      - The same file always renders the same video.
+  - outro: Now write your own
+    note: Start from examples/ and the README
