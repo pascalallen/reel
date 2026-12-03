@@ -1,0 +1,35 @@
+video: How the order service places an order
+theme: paper
+scenes:
+  - title: Place an order, end to end
+    note: Follow one order from the cart to the warehouse
+  - flow: From cart to warehouse
+    lanes:
+      - [cart: Cart, checkout: Checkout API, orders: Orders]
+      - [payments: Payments, stock: Stock, warehouse: Warehouse]
+    groups:
+      - label: Order context
+        nodes: [checkout, orders]
+    edges:
+      - cart>checkout>orders
+      - checkout>payments
+      - orders>stock>warehouse
+    steps:
+      - focus: [cart>checkout]
+        say: The shopper sends the cart to the Checkout API.
+      - focus: [checkout>payments]
+        say: Payment is taken before the order exists.
+      - focus: [checkout>orders]
+        say: Only then is the order written.
+      - focus: [orders>stock]
+        say: Stock is reserved for fifteen minutes.
+      - focus: [stock>warehouse]
+        say: The warehouse picks and ships the reserved items.
+        hold: 1s
+  - points: Rules a newcomer breaks
+    items:
+      - Never write an order before payment succeeds.
+      - A reservation expires; do not assume stock is held.
+      - Every call carries the order id for tracing.
+  - outro: Read the order service next
+    note: Start with the Checkout API handler
