@@ -1,0 +1,10 @@
+video: "Café 🚀 名前"
+scenes:
+  - title: "🚀🚀🚀"
+    note: "ünïcödé"
+  - flow: Flujo 🚀
+    lanes:
+      - [a: 🚀, b: Ж]
+    edges: [a > b]
+    steps:
+      - {focus: [a>b], say: "👍 done", hold: 1500ms}

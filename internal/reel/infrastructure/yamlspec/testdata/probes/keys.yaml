@@ -1,0 +1,11 @@
+Video: x
+scenes:
+  - title: t
+    lanes: []
+    nots: n
+  - flow: f
+    lanes:
+      - [a: A]
+    steps:
+      - {focus: a, sya: s, Hold: 1s}
+    group: []

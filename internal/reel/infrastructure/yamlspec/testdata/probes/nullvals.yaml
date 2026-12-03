@@ -1,0 +1,14 @@
+video:
+theme:
+scenes:
+  - flow:
+    lanes:
+      - [a:, b: B]
+    edges:
+    steps:
+      - focus:
+        say:
+        hold:
+  - points:
+    items:
+      -

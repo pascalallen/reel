@@ -1,0 +1,17 @@
+video: x
+scenes:
+  - flow: f
+    lanes:
+      - [a: A, b: B, c: C]
+      - [d: D]
+      - [e: E]
+      - [f: F]
+    groups:
+      - {label: G, nodes: []}
+      - {label: H, nodes: [a, c]}
+      - {label: I, nodes: [a, d]}
+    edges: [a, a>c, a>e, a>a, a>b, a>b, b>a, embedd>a]
+    steps:
+      - focus: a
+        say: ""
+        hold: -1s

@@ -1,0 +1,12 @@
+video: yes
+scenes:
+  - flow: on
+    lanes:
+      - [yes: yes, on: no, n: null]
+      - [y: 1.5, off: ~]
+    edges: [yes>on, on>n, yes>y]
+    steps:
+      - focus: yes>on>n
+        say: no
+      - focus: [yes>y, off]
+        say: true

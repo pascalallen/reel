@@ -1,0 +1,5 @@
+video: !!binary aGVsbG8=
+theme: !!str ink
+scenes:
+  - title: !custom t
+  - outro: !!null

@@ -1,0 +1,16 @@
+video: x
+scenes:
+  - title:
+    note: n
+  - flow:
+
+    lanes:
+      - [a: A]
+    steps:
+      - focus: a
+        say:
+        hold: 1s
+  - points: p
+    items:
+      -
+      - ok
