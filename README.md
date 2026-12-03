@@ -111,7 +111,7 @@ Each Scene is a mapping whose kind key holds its heading. Every heading is requi
 - How long a Step lasts: 0.8 s plus one second per 14 characters of its Caption, at least 2 s, then its `hold`. A Points item is timed the same way. A Title scene or an Outro lasts at least 3 s, counting its heading and note. The video ends on a 2.5 s still.
 - Text within its character limit can still be too wide to draw; reel names the text and asks you to shorten it.
 
-reel lists every problem it finds as `file:line:column: message` (or `file: message` when there is no line), for example:
+reel lists every problem it finds as `file:line:column: message` (a layout problem, such as text too wide to draw, has no line and reads `file: scene 3 (flow): message`), for example:
 
 ```text
 order.yaml:6:10: the node "d" is never focused by a step, so it would never appear
