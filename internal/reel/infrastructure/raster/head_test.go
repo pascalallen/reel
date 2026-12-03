@@ -94,7 +94,7 @@ func TestArrowHeadGeometry(t *testing.T) {
 		body, head := arrowHead(drawn)
 		assert.Len(t, body, 1)
 		assert.InDelta(t, 3, head[0].sub(head[1].add(head[2]).scale(0.5)).length(), 1e-9)
-		assert.InDelta(t, arrowHeadWidth/8, head[1].sub(head[2]).length()/2, 1e-9)
+		assert.InDelta(t, arrowHeadWidth/2*3/arrowHeadLength, head[1].sub(head[2]).length()/2, 1e-9)
 	})
 
 	t.Run("a first segment shorter than the head puts the base on the next segment", func(t *testing.T) {
@@ -103,7 +103,7 @@ func TestArrowHeadGeometry(t *testing.T) {
 		base := head[1].add(head[2]).scale(0.5)
 		assert.InDelta(t, 0, body[len(body)-1].sub(base).length(), 1e-9)
 		assert.InDelta(t, 5, base.x, 1e-9)
-		assert.InDelta(t, 28, base.y, 1e-9)
+		assert.InDelta(t, 40-arrowHeadLength, base.y, 1e-9)
 	})
 
 	t.Run("a tip exactly on a vertex points along the segment it ends", func(t *testing.T) {
@@ -113,5 +113,13 @@ func TestArrowHeadGeometry(t *testing.T) {
 		drawn = []vec{{0, 0}, {100, 0}}
 		_, head = arrowHead(drawn)
 		assert.InDelta(t, 0, heading(head), 1e-9)
+	})
+
+	t.Run("a head on a long path is 18 long and 14 wide", func(t *testing.T) {
+		body, head := arrowHead([]vec{{0, 0}, {200, 0}})
+		base := head[1].add(head[2]).scale(0.5)
+		assert.InDelta(t, 18, head[0].sub(base).length(), 1e-9)
+		assert.InDelta(t, 14, head[1].sub(head[2]).length(), 1e-9)
+		assert.InDelta(t, 182, body[len(body)-1].x, 1e-9)
 	})
 }

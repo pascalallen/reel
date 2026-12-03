@@ -15,6 +15,7 @@ type Theme struct {
 	GroupFill   picture.Colour
 	GroupStroke picture.Colour
 	Dim         float64
+	ArrowDim    float64
 }
 
 func rgb(r, g, b uint8) picture.Colour {
@@ -31,6 +32,7 @@ var ink = Theme{
 	GroupFill:   rgb(19, 25, 40),
 	GroupStroke: rgb(98, 112, 142),
 	Dim:         0.42,
+	ArrowDim:    0.7,
 }
 
 var paper = Theme{
@@ -43,6 +45,7 @@ var paper = Theme{
 	GroupFill:   rgb(239, 235, 226),
 	GroupStroke: rgb(128, 120, 108),
 	Dim:         0.52,
+	ArrowDim:    0.7,
 }
 
 func For(name storyboard.Theme) Theme {

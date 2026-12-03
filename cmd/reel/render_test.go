@@ -187,7 +187,7 @@ func TestRender(t *testing.T) {
 		code, _, stderr := invoke(t, "render", file, "-o", out)
 
 		assert.Equal(t, 1, code)
-		assert.True(t, strings.HasPrefix(stderr, file+": the word "), stderr)
+		assert.True(t, strings.HasPrefix(stderr, file+": scene 1 (title): the word "), stderr)
 		assert.NotRegexp(t, regexp.MustCompile(`^`+regexp.QuoteMeta(file)+`:\d+:\d+:`), stderr)
 		assert.NoFileExists(t, out)
 	})
@@ -398,7 +398,7 @@ func TestStill(t *testing.T) {
 		code, _, stderr := invoke(t, "still", file, "--each", dir)
 
 		assert.Equal(t, 1, code)
-		assert.True(t, strings.HasPrefix(stderr, file+": the word "), stderr)
+		assert.True(t, strings.HasPrefix(stderr, file+": scene 1 (title): the word "), stderr)
 		assert.NoDirExists(t, dir)
 	})
 

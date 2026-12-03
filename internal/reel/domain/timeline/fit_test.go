@@ -357,3 +357,51 @@ func TestProblemPaths(t *testing.T) {
 		})
 	}
 }
+
+func TestItemWrap(t *testing.T) {
+	itemLines := func(t *testing.T, item string) []string {
+		t.Helper()
+		sb := storyboard.Storyboard{Scenes: []storyboard.Scene{{Kind: storyboard.Points, Heading: "P", Items: []string{item}}}}
+		tl := compile(t, sb)
+		p := tl.PictureAt(tl.Duration())
+		for _, it := range p.Items {
+			if it.Text != nil && it.Text.Size == 40 {
+				return it.Text.Lines
+			}
+		}
+		require.Fail(t, "no item text")
+		return nil
+	}
+
+	t.Run("an item of seventy characters stays on one line", func(t *testing.T) {
+		item := prose(70)
+		require.Equal(t, 70, utf8.RuneCountInString(item))
+		assert.Equal(t, []string{item}, itemLines(t, item))
+	})
+
+	t.Run("an item that needs two lines fills the first line", func(t *testing.T) {
+		item := prose(90)
+		lines := itemLines(t, item)
+		require.Len(t, lines, 2)
+		words := strings.Fields(lines[1])
+		wider := lines[0] + " " + words[0]
+		assert.Greater(t, measurer{}.Advance(picture.Sans, 40, wider), 1688.0)
+		assert.LessOrEqual(t, measurer{}.Advance(picture.Sans, 40, lines[0]), 1688.0)
+	})
+
+	t.Run("a caption that needs two lines is still balanced", func(t *testing.T) {
+		say := prose(90)
+		sb := flowWithSteps(storyboard.Step{Focus: []storyboard.Chain{{"a", "b"}}, Say: say})
+		tl := compile(t, sb)
+		p := tl.PictureAt(tl.Cues()[0].End - 1)
+		var caption *picture.Text
+		for _, it := range p.Items {
+			if it.Text != nil && it.Text.Size == 34 {
+				caption = it.Text
+			}
+		}
+		require.NotNil(t, caption)
+		require.Len(t, caption.Lines, 2)
+		assert.Less(t, measurer{}.Advance(picture.Sans, 34, caption.Lines[0]), 1440.0*0.9)
+	})
+}

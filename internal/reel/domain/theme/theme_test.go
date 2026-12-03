@@ -67,6 +67,13 @@ func TestFor(t *testing.T) {
 			assert.GreaterOrEqual(t, contrast(over(th.Text, th.Dim, surface), surface), 3.0)
 		})
 
+		t.Run(string(name)+" a dimmed arrow still reads as a line against the background and a group", func(t *testing.T) {
+			assert.Greater(t, th.ArrowDim, 0.0)
+			assert.Less(t, th.ArrowDim, 1.0)
+			assert.GreaterOrEqual(t, contrast(over(th.Stroke, th.ArrowDim, th.Background), th.Background), 2.0)
+			assert.GreaterOrEqual(t, contrast(over(th.Stroke, th.ArrowDim, th.GroupFill), th.GroupFill), 2.0)
+		})
+
 		t.Run(string(name)+" uses opaque colours", func(t *testing.T) {
 			for _, c := range []picture.Colour{th.Background, th.Surface, th.Stroke, th.Text, th.Muted, th.Accent, th.GroupFill, th.GroupStroke} {
 				assert.Equal(t, uint8(255), c.A)

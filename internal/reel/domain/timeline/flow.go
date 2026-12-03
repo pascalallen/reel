@@ -28,6 +28,7 @@ func flowScene(sc storyboard.Scene, i int, m picture.Measurer, th theme.Theme) (
 	}
 
 	dim := look{strength: th.Dim}
+	dimArrow := look{strength: th.ArrowDim}
 	focused := look{strength: 1, accent: 1}
 	nodeEnter := make([]int, len(f.nodes))
 	nodeDelay := make([]time.Duration, len(f.nodes))
@@ -79,7 +80,7 @@ func flowScene(sc storyboard.Scene, i int, m picture.Measurer, th theme.Theme) (
 			}
 		}
 		for r, rt := range f.routes {
-			routeLooks[r][k] = dim
+			routeLooks[r][k] = dimArrow
 			if nodeFocus[k][rt.from] && nodeFocus[k][rt.to] {
 				routeLooks[r][k] = focused
 			}

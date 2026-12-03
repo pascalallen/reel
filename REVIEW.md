@@ -19,6 +19,7 @@ What a reviewer checks in this repo. Each line names the failure it prevents. A 
 - Every problem has a path and reaches the user as `file:line:column` with the offending value; all problems are reported, not just the first. Prevents: an author fixing one typo per run.
 - No Storyboard panics, hangs or exhausts memory: unknown keys, empty lists, a duplicate Node id, an Edge to a missing Node, an Edge that skips a Lane, a Chain of one in `edges`, a Step with no Caption, huge or deeply nested input. Prevents: a stack trace instead of an error.
 - Limits are explicit (Scenes, Nodes per Lane, Lanes, Caption length) and a Storyboard that would not fit the canvas is rejected with the limit named. Prevents: text drawn outside the Frame or over another Node.
+- `reel validate` lays the Storyboard out, so it never says valid for a Storyboard `render` refuses; a layout problem prints as `file: scene N (kind): message`, once per distinct line. Prevents: a green validate followed by a failed render, and a problem with no place. Test: `TestLayoutProblemsAreLocated`.
 
 ## Pictures
 
@@ -27,6 +28,7 @@ What a reviewer checks in this repo. Each line names the failure it prevents. A 
 - Both Themes meet WCAG AA: 4.5:1 for text, 3:1 for strokes and large text, including the dimmed state against the background where the text must stay legible. Test: the Theme contrast test.
 - Every animation settles inside its Cue and the last 2.5 s of a video are one still Picture; Arrows that share a Node side get their own attachment points, and no two Arrows run along the same line. Prevents: a video that ends mid-motion and Arrows drawn over each other. Test: the `timeline` property tests.
 - Arrows between two Lanes cross only when their Nodes swap order, and then once at a right angle; no Arrow runs on top of another, through a Node or through a label; every text element wraps by measured width and is refused only when it truly cannot fit, at a path the loader maps to a line. Prevents: tangled fan-outs, fake Edges between stacked Nodes, and legal Storyboards refused for the wrong reason. Test: `TestRoutingProperties`, `TestProblemPaths`, `TestCaptionWrapping`, `TestGroupLabels`.
+- An arrowhead never touches a Group outline: where an Arrow enters a grouped Node the Group's padding holds the whole head, the gap and some clear space; a dimmed Arrow keeps 2:1 against the background in both Themes. Prevents: a head drawn on a dashed line and earlier Arrows that vanish. Test: `TestRoutingProperties`, the Theme contrast test.
 
 ## ffmpeg
 

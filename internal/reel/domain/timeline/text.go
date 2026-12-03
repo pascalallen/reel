@@ -75,3 +75,28 @@ func widest(m picture.Measurer, font picture.Font, size float64, lines []string)
 	}
 	return w
 }
+
+func fill(m picture.Measurer, font picture.Font, size, width float64, maxLines int, s string) ([]string, *fitError) {
+	words := strings.Fields(s)
+	if len(words) == 0 {
+		return nil, nil
+	}
+	for _, w := range words {
+		if m.Advance(font, size, w) > width {
+			return nil, &fitError{word: w}
+		}
+	}
+	var lines []string
+	for i := 0; i < len(words); {
+		j := i + 1
+		for j < len(words) && m.Advance(font, size, strings.Join(words[i:j+1], " ")) <= width {
+			j++
+		}
+		lines = append(lines, strings.Join(words[i:j], " "))
+		i = j
+	}
+	if len(lines) > maxLines {
+		return nil, &fitError{lines: maxLines}
+	}
+	return lines, nil
+}

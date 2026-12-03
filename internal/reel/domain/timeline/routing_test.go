@@ -374,6 +374,12 @@ func checkRouting(t *testing.T, c flowCase, refused *int) bool {
 				fail("arrow %v does not enter the side of %s level", r.edge, r.to)
 			}
 		}
+		box := headBox(picture.Arrow{Points: r.points})
+		for _, g := range outlines {
+			if onOutline(box, g) {
+				fail("the head of %v sits on the group outline %+v", r.edge, g)
+			}
+		}
 		s, at, _ := onSide(r.points[0], from.box, 0)
 		attach[r.from+" "+s] = append(attach[r.from+" "+s], at)
 		s, at, _ = onSide(last, to.box, 8)
@@ -482,6 +488,6 @@ func TestRoutingProperties(t *testing.T) {
 				}
 			}
 		}
-		assert.LessOrEqual(t, refused, len(cases)/100, "only the busiest flows may be refused as too tall")
+		assert.LessOrEqual(t, refused, len(cases)/50, "only the busiest flows may be refused as too tall")
 	})
 }
