@@ -258,6 +258,21 @@ func TestLayoutProperties(t *testing.T) {
 			}
 		})
 
+		t.Run(fx.name+": no arrowhead touches a group outline", func(t *testing.T) {
+			var groups []picture.Rect
+			for _, it := range p.Items {
+				if it.Rect != nil && it.Rect.Dash != nil {
+					groups = append(groups, *it.Rect)
+				}
+			}
+			for _, a := range arrows(p) {
+				box := headBox(a)
+				for _, g := range groups {
+					assert.False(t, onOutline(box, g), "arrow %v has its head on the outline %+v", a.Points, g)
+				}
+			}
+		})
+
 		t.Run(fx.name+": no two pieces of text overlap", func(t *testing.T) {
 			ls := labels(p)
 			for i := range ls {
@@ -267,4 +282,27 @@ func TestLayoutProperties(t *testing.T) {
 			}
 		})
 	}
+}
+
+func headBox(a picture.Arrow) picture.Rect {
+	tip, from := a.Points[len(a.Points)-1], a.Points[len(a.Points)-2]
+	d := math.Hypot(tip.X-from.X, tip.Y-from.Y)
+	ux, uy := (tip.X-from.X)/d, (tip.Y-from.Y)/d
+	bx, by := tip.X-ux*18, tip.Y-uy*18
+	nx, ny := -uy*7, ux*7
+	xs := []float64{tip.X, bx + nx, bx - nx}
+	ys := []float64{tip.Y, by + ny, by - ny}
+	return picture.Rect{
+		Min: picture.Point{X: math.Min(xs[0], math.Min(xs[1], xs[2])), Y: math.Min(ys[0], math.Min(ys[1], ys[2]))},
+		Max: picture.Point{X: math.Max(xs[0], math.Max(xs[1], xs[2])), Y: math.Max(ys[0], math.Max(ys[1], ys[2]))},
+	}
+}
+
+func onOutline(box, g picture.Rect) bool {
+	inner := picture.Rect{
+		Min: picture.Point{X: g.Min.X + g.StrokeWidth, Y: g.Min.Y + g.StrokeWidth},
+		Max: picture.Point{X: g.Max.X - g.StrokeWidth, Y: g.Max.Y - g.StrokeWidth},
+	}
+	inside := box.Min.X >= inner.Min.X && box.Max.X <= inner.Max.X && box.Min.Y >= inner.Min.Y && box.Max.Y <= inner.Max.Y
+	return overlap(box, g) && !inside
 }

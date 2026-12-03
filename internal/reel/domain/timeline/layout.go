@@ -33,6 +33,9 @@ const (
 	columnInset    = 18.0
 	runClearance   = 24.0
 	labelClearance = 12.0
+	headLength     = 18.0
+	headClear      = 12.0
+	arrowPad       = headLength + arrowShort + headClear
 )
 
 type labelFit struct {
@@ -79,6 +82,8 @@ type placedGroup struct {
 	lo, hi   float64
 	below    bool
 	squeezed bool
+	padTop   float64
+	padBot   float64
 	x, w     float64
 	lines    []string
 	box      picture.Rect
@@ -163,6 +168,7 @@ func layoutFlow(sc storyboard.Scene, si int, m picture.Measurer, areaTop, areaBo
 		return f, problems
 	}
 	f.collectGroups(sc)
+	f.padGroups()
 	f.attach(f.labelSides(sc))
 	levels := f.order(len(lanes))
 	if problems := f.fitGroupLabels(sc, si, m); len(problems) > 0 {
@@ -172,17 +178,18 @@ func layoutFlow(sc storyboard.Scene, si int, m picture.Measurer, areaTop, areaBo
 	above := make([]float64, len(lanes))
 	below := make([]float64, len(lanes))
 	for _, g := range f.groups {
-		band := groupPad
+		extra := 0.0
 		if len(g.lines) > 0 {
-			band += groupLabelGap + float64(len(g.lines))*groupLabelLH
+			extra = groupLabelGap + float64(len(g.lines))*groupLabelLH
 		}
+		top, bottom := g.padTop, g.padBot
 		if g.below {
-			below[g.lane] = max(below[g.lane], band)
-			above[g.lane] = max(above[g.lane], groupPad)
+			bottom += extra
 		} else {
-			above[g.lane] = max(above[g.lane], band)
-			below[g.lane] = max(below[g.lane], groupPad)
+			top += extra
 		}
+		above[g.lane] = max(above[g.lane], top)
+		below[g.lane] = max(below[g.lane], bottom)
 	}
 	last := len(lanes) - 1
 	var sp spacing
@@ -375,6 +382,34 @@ func (f *flowLayout) terminals(members []int) (tops, bottoms map[int]int) {
 		}
 	}
 	return tops, bottoms
+}
+
+func (f *flowLayout) padGroups() {
+	for g := range f.groups {
+		pg := &f.groups[g]
+		pg.padTop, pg.padBot = groupPad, groupPad
+		for _, r := range f.routes {
+			if !slices.Contains(pg.members, r.to) {
+				continue
+			}
+			if r.level {
+				if slices.Contains(pg.members, r.from) {
+					continue
+				}
+				if f.nodes[r.from].index < f.nodes[r.to].index {
+					pg.lo = min(pg.lo, f.nodes[r.to].box.Min.X-arrowPad)
+				} else {
+					pg.hi = max(pg.hi, f.nodes[r.to].box.Max.X+arrowPad)
+				}
+				continue
+			}
+			if r.to == r.lower {
+				pg.padTop = arrowPad
+			} else {
+				pg.padBot = arrowPad
+			}
+		}
+	}
 }
 
 func (f *flowLayout) labelSides(sc storyboard.Scene) map[nodeSide]bool {
@@ -735,8 +770,8 @@ func (f *flowLayout) placeGroups() {
 			bottom = max(bottom, f.nodes[n].box.Max.Y)
 		}
 		pg.box = picture.Rect{
-			Min:         picture.Point{X: pg.lo, Y: top - groupPad},
-			Max:         picture.Point{X: pg.hi, Y: bottom + groupPad},
+			Min:         picture.Point{X: pg.lo, Y: top - pg.padTop},
+			Max:         picture.Point{X: pg.hi, Y: bottom + pg.padBot},
 			Radius:      groupRadius,
 			StrokeWidth: groupStroke,
 			Dash:        []float64{8, 6},

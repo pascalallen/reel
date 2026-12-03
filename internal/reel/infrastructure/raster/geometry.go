@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	arrowHeadLength = 12.0
-	arrowHeadWidth  = 10.0
+	arrowHeadLength = 18.0
+	arrowHeadWidth  = 14.0
 	arcStep         = math.Pi / 48
 )
 

@@ -197,7 +197,7 @@ func TestPictureAt(t *testing.T) {
 			if a.Colour == th.Accent {
 				accent++
 			} else {
-				assert.Equal(t, th.Stroke.WithOpacity(th.Dim), a.Colour)
+				assert.Equal(t, th.Stroke.WithOpacity(th.ArrowDim), a.Colour)
 			}
 		}
 		assert.Equal(t, 1, accent)
@@ -631,10 +631,35 @@ func TestFocusDetails(t *testing.T) {
 		for _, a := range arrows(p) {
 			if a.Points[0].X == gateway.Max.X && a.Points[1].X == auth.Min.X-8 {
 				n++
-				assert.Equal(t, ink.Stroke.WithOpacity(ink.Dim), a.Colour)
+				assert.Equal(t, ink.Stroke.WithOpacity(ink.ArrowDim), a.Colour)
 			}
 		}
 		assert.Equal(t, 1, n)
+	})
+
+	t.Run("a focused arrow is accent coloured and at least a pixel thicker than a dimmed one", func(t *testing.T) {
+		for _, name := range []storyboard.Theme{storyboard.Ink, storyboard.Paper} {
+			th := theme.For(name)
+			sb := busyService(name)
+			tl := compile(t, sb)
+			p := tl.PictureAt(tl.Cues()[2].End - time.Millisecond)
+			var focused, dimmed []picture.Arrow
+			for _, a := range arrows(p) {
+				if a.Colour == th.Accent {
+					focused = append(focused, a)
+				} else {
+					dimmed = append(dimmed, a)
+				}
+			}
+			require.NotEmpty(t, focused)
+			require.NotEmpty(t, dimmed)
+			for _, d := range dimmed {
+				assert.Equal(t, th.Stroke.WithOpacity(th.ArrowDim), d.Colour)
+				for _, f := range focused {
+					assert.GreaterOrEqual(t, f.Width-d.Width, 1.0)
+				}
+			}
+		}
 	})
 
 	t.Run("nodes entering together are staggered in focus order, each once", func(t *testing.T) {

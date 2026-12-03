@@ -34,7 +34,7 @@ const (
 	itemSize     = 40.0
 	itemLH       = 52.0
 	itemGap      = 40.0
-	itemWidth    = 1320.0
+	itemWidth    = safeRight - margin - itemIndent
 	itemIndent   = 40.0
 	markerSize   = 14.0
 )
@@ -117,7 +117,7 @@ func pointsScene(sc storyboard.Scene, i int, m picture.Measurer, th theme.Theme)
 	items := make([][]string, len(sc.Items))
 	widestLine := 0.0
 	for j, it := range sc.Items {
-		lines, err := fit(m, picture.Sans, itemSize, itemWidth, 2, it)
+		lines, err := fill(m, picture.Sans, itemSize, itemWidth, 2, it)
 		if err != nil {
 			problems = append(problems, tooLong(i, fmt.Sprintf("items[%d]", j), "item", err))
 			continue

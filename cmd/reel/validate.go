@@ -9,7 +9,6 @@ import (
 
 	"github.com/pascalallen/reel/internal/reel/application/query"
 	"github.com/pascalallen/reel/internal/reel/application/query_handler"
-	"github.com/pascalallen/reel/internal/reel/infrastructure/yamlspec"
 )
 
 func runValidate(ctx context.Context, args []string, stdout io.Writer, stderr io.Writer) int {
@@ -30,7 +29,11 @@ func runValidate(ctx context.Context, args []string, stdout io.Writer, stderr io
 	}
 	file := flags.Arg(0)
 
-	handler := query_handler.ValidateStoryboardHandler{Source: yamlspec.Source{}}
+	svc, err := newServices()
+	if err != nil {
+		return reportFailure(stderr, file, err)
+	}
+	handler := query_handler.ValidateStoryboardHandler{Source: svc.source, Measurer: svc.rasteriser}
 	sb, err := handler.Handle(ctx, query.ValidateStoryboard{Path: file})
 	if err != nil {
 		return reportFailure(stderr, file, err)
