@@ -17,6 +17,8 @@ type subcommand struct {
 var subcommands = []subcommand{
 	{name: "version", summary: "print the version", run: runVersion},
 	{name: "validate", summary: "check a storyboard and list every problem", run: runValidate},
+	{name: "render", summary: "render a storyboard to an MP4 or a GIF", run: runRender},
+	{name: "still", summary: "write a Frame or one Still per Cue as PNG", run: runStill},
 }
 
 func main() {
