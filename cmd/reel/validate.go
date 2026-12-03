@@ -9,7 +9,6 @@ import (
 
 	"github.com/pascalallen/reel/internal/reel/application/query"
 	"github.com/pascalallen/reel/internal/reel/application/query_handler"
-	"github.com/pascalallen/reel/internal/reel/domain/storyboard"
 	"github.com/pascalallen/reel/internal/reel/infrastructure/yamlspec"
 )
 
@@ -33,14 +32,8 @@ func runValidate(ctx context.Context, args []string, stdout io.Writer, stderr io
 
 	handler := query_handler.ValidateStoryboardHandler{Source: yamlspec.Source{}}
 	sb, err := handler.Handle(ctx, query.ValidateStoryboard{Path: file})
-	var invalid *storyboard.Invalid
-	switch {
-	case errors.As(err, &invalid):
-		printProblems(stderr, file, invalid.Problems)
-		return 1
-	case err != nil:
-		fmt.Fprintf(stderr, "reel: %v\n", err)
-		return 1
+	if err != nil {
+		return reportFailure(stderr, file, err)
 	}
 	noun := "scenes"
 	if len(sb.Scenes) == 1 {
@@ -48,14 +41,4 @@ func runValidate(ctx context.Context, args []string, stdout io.Writer, stderr io
 	}
 	fmt.Fprintf(stdout, "%s: valid, %d %s\n", file, len(sb.Scenes), noun)
 	return 0
-}
-
-func printProblems(w io.Writer, file string, problems []storyboard.Problem) {
-	for _, p := range problems {
-		if p.Line > 0 {
-			fmt.Fprintf(w, "%s:%d:%d: %s\n", file, p.Line, p.Column, p.Message)
-		} else {
-			fmt.Fprintf(w, "%s: %s\n", file, p.Message)
-		}
-	}
 }

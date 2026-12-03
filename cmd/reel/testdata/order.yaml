@@ -1,0 +1,19 @@
+video: How an order is placed
+theme: ink
+scenes:
+  - title: Place an order in three steps
+    note: A short tour of the order service
+  - flow: From cart to warehouse
+    lanes:
+      - [cart: Cart, checkout: Checkout, payment: Payment]
+    edges: [cart>checkout>payment]
+    steps:
+      - focus: [cart>checkout]
+        say: The shopper checks out the cart.
+      - focus: [checkout>payment]
+        say: Payment is taken before the order exists.
+  - points: What to remember
+    items:
+      - Payment comes before the order exists.
+      - Stock is reserved for fifteen minutes.
+  - outro: That is the whole path.

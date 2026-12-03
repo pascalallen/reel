@@ -41,6 +41,13 @@ What a reviewer checks in this repo. Each line names the failure it prevents. A 
 - The WAV has exactly `duration × sample rate` frames, a peak at or below −3 dBFS and no DC offset; it starts and ends in silence. Prevents: clipping, clicks, and audio that outlasts the video.
 - The Soundtrack is generated bar by bar from the seed and the bar number, never from the duration, with memory that does not grow with the duration. Prevents: a seam where a loop restarts, a longer video whose opening sounds different from a shorter one, and a ten-minute Render that holds the whole track in memory. Test: the prefix, determinism and memory tests in `infrastructure/lofi` (allocation for 4 s stays within 256 KB of allocation for 1 s).
 
+## Render
+
+- Frames reach the Encoder strictly in order, a Picture equal to the previous one is rasterised once and written for every Frame it covers, and at most twice `Workers` Frame buffers exist. Prevents: scrambled video, doubled work on holds, and memory that grows with the video. Test: `TestRenderVideoHandler` ordering, held-picture and buffer-bound cases.
+- An error or a cancelled context cancels the Encoder's context before the sink is closed, stops every worker, and removes the temporary Soundtrack file; no goroutine outlives `Handle`. Prevents: a half-written file renamed into place and orphaned workers. Test: the error, cancellation and goroutine cases.
+- The generated Soundtrack is asked for exactly the rendered duration (Frames divided by the rate) and the seed; a music file is fitted, generated music is not; a GIF never has audio. Prevents: audio that outlasts or falls short of the video.
+- `reel render` checks for ffmpeg before reading the Storyboard; a Storyboard problem with a line prints as `file:line:column`, one without prints as `file: message`; exit codes are 0, 1 for a failed run, 2 for usage. Test: `cmd/reel` render and still tests.
+
 ## Tests
 
 - A test asserts what its name says: one that still passes with the guard removed is a defect.
